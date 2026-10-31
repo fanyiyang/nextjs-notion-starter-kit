@@ -2,7 +2,10 @@ import { NotionAPI } from 'notion-client'
 import { type ExtendedRecordMap } from 'notion-types'
 
 export const notion = new NotionAPI({
-  apiBaseUrl: process.env.NOTION_API_BASE_URL
+  apiBaseUrl: process.env.NOTION_API_BASE_URL ||
+    // www.notion.so/api/v3 now 403s server-side requests; the published
+    // notion.site domain still serves the public API anonymously
+    'https://fan-.notion.site/api/v3'
 })
 
 const maxRetries = 3
