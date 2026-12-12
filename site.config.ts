@@ -23,6 +23,8 @@ export default siteConfig({
   twitter: 'yiyang',
   github: 'fanyiyang',
   linkedin: 'yiyang-fan-b67175289',
+  // papers link for the footer's paper icon; while null, the icon is a placeholder
+  papers: null,
   // mastodon: '#', // optional mastodon profile URL, provides link verification
   // newsletter: '#', // optional newsletter URL
   // youtube: '#', // optional youtube channel name or `channel/UCGbXXXXXXXXXXXXXXXXXXXXXX`

@@ -54,10 +54,22 @@ export function FooterImpl() {
       </div>
 
       <div className={styles.social}>
-        {/* placeholder for a future papers link; not a link yet */}
-        <span className={styles.paper} title='Papers (coming soon)'>
-          <FaFileAlt />
-        </span>
+        {/* papers link; set `papers` in site.config.ts to turn on the link */}
+        {config.papers ? (
+          <a
+            className={styles.paper}
+            href={config.papers}
+            title='Papers'
+            target='_blank'
+            rel='noopener noreferrer'
+          >
+            <FaFileAlt />
+          </a>
+        ) : (
+          <span className={styles.paper} title='Papers (coming soon)'>
+            <FaFileAlt />
+          </span>
+        )}
 
         {config.mastodon && (
           <a
