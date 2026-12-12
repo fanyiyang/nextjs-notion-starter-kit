@@ -94,6 +94,14 @@
   color: #2795e9;
 }
 
+.social .paper {
+  font-size: 2em;
+  display: inline-flex;
+  padding: 0.25em;
+  margin-right: 1vw;
+  cursor: default;
+}
+
 .mastodon:hover {
   color: #5a4be1;
 }
