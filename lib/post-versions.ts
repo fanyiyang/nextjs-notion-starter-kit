@@ -27,11 +27,6 @@ export interface PostVersion {
   isMachine?: boolean
 }
 
-export interface PostWithVersions extends BlogPost {
-  /** the post as it was written first, then its translation if it has one */
-  versions: PostVersion[]
-}
-
 /** What a post is written in, whatever the language of its title. */
 export function getPostLanguage(
   postId: string,
@@ -97,53 +92,31 @@ async function getVersions(
   }
 }
 
-// looking for a translation takes a request to Notion for each post, so what
-// was found is kept until the post is edited, or for ten minutes
-const versionsCache = new Map<
-  string,
-  { key: string; expires: number; versions: PostVersion[] }
->()
+// the last edit of each post that was found to have its translation
+const checkedPosts = new Map<string, number>()
 
-/** Adds to each post the languages it can be read in. */
-export async function addPostVersions(
-  posts: BlogPost[]
-): Promise<PostWithVersions[]> {
-  let isWorkLeft = false
-  const postsWithVersions = await pMap(
-    posts,
+/** Has the posts translated that are new or were edited since the last look. */
+export async function checkTranslations(posts: BlogPost[]): Promise<void> {
+  const unchecked = posts.filter(
+    (post) => checkedPosts.get(post.id) !== post.editedTime
+  )
+  const results = await pMap(
+    unchecked,
     async (post) => {
-      const key = JSON.stringify([post.path, post.title, post.editedTime])
-      const cached = versionsCache.get(post.id)
-      if (cached?.key === key && cached.expires > Date.now()) {
-        return { ...post, versions: cached.versions }
-      }
-
       try {
-        const { versions, isUpToDate } = await getVersions(
-          post,
-          await getPage(post.id)
-        )
-        if (isUpToDate) {
-          versionsCache.set(post.id, {
-            key,
-            expires: Date.now() + 10 * 60 * 1000,
-            versions
-          })
-        } else {
-          isWorkLeft = true
-        }
-        return { ...post, versions }
+        const { isUpToDate } = await getVersions(post, await getPage(post.id))
+        if (isUpToDate) checkedPosts.set(post.id, post.editedTime)
+        return isUpToDate
       } catch (err) {
-        // the list matters more than the links to translations
+        // the list of posts matters more than their translations
         console.warn('error looking for a translation', post.id, err.message)
-        return { ...post, versions: cached?.versions ?? [] }
+        return true
       }
     },
     { concurrency: 4 }
   )
 
-  if (isWorkLeft) await requestTranslations()
-  return postsWithVersions
+  if (results.includes(false)) await requestTranslations()
 }
 
 /**
