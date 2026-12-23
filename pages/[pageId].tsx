@@ -17,7 +17,7 @@ export const getStaticProps: GetStaticProps<PageProps, Params> = async (
     if ('error' in props && props.error?.statusCode === 404) {
       // serve a real 404 (with the correct status code) instead of rendering
       // an error page with a 200
-      return { notFound: true, revalidate: 60 }
+      return { notFound: true, revalidate: 10 }
     }
 
     if ('pageId' in props && isBlogDatabase(props.pageId)) {
