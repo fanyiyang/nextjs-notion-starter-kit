@@ -9,6 +9,7 @@ import { getPostDate } from '@/lib/post-date'
 import { splitPostTitle } from '@/lib/post-title'
 import { type PostVersion } from '@/lib/post-versions'
 import {
+  getOtherLanguage,
   getTextLanguage,
   type Language,
   languageNames
@@ -19,6 +20,9 @@ import styles from './PostMeta.module.css'
 
 /** The title of the post on the page, with its subtitle. */
 export const PostTitleContext = React.createContext('')
+
+/** The language of the text on the page, translated or not. */
+export const PostLanguageContext = React.createContext<Language>('en')
 
 /** The languages that the post on the page can be read in. */
 export const PostVersionsContext = React.createContext<PostVersion[]>([])
@@ -35,7 +39,7 @@ export function PostMeta({ block }: { block: PageBlock }) {
   const { recordMap } = useNotionContext()
   const { day } = getPostDate(block, recordMap)
   const title = React.useContext(PostTitleContext)
-  const language = getTextLanguage(title)
+  const language = React.useContext(PostLanguageContext)
   const versions = React.useContext(PostVersionsContext)
   // pages of other databases come here too, and keep their titles whole
   const subtitle = versions.length ? splitPostTitle(title).subtitle : null
@@ -46,7 +50,11 @@ export function PostMeta({ block }: { block: PageBlock }) {
 
   return (
     <>
-      {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
+      {subtitle && (
+        <p className={styles.subtitle} lang={getTextLanguage(title)}>
+          {subtitle}
+        </p>
+      )}
       <div className={styles.meta}>
         <time dateTime={day}>{formatPostDate(day, language, 'long')}</time>
 
@@ -94,7 +102,7 @@ function TranslateButton({ language }: { language: Language }) {
 
   const { state, toggle } = translation
   const labels = translateLabels[language]
-  const other = language === 'zh' ? 'en' : 'zh'
+  const other = getOtherLanguage(language)
 
   return (
     <>

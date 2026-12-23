@@ -14,6 +14,17 @@ export interface TextItem {
   text: Decoration[]
 }
 
+/** What there is to read in a post under its title. */
+export function getBodyText(
+  postId: string,
+  recordMap: ExtendedRecordMap
+): string {
+  return getTextItems(postId, recordMap)
+    .filter((item) => item.blockId !== postId)
+    .map((item) => item.text.map(([text]) => text).join(''))
+    .join('\n')
+}
+
 /** Text of a post by block and property, as Notion keeps it. */
 export type TextByBlock = Record<string, Record<string, Decoration[]>>
 

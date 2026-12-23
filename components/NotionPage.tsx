@@ -19,7 +19,7 @@ import { mapImageUrl } from '@/lib/map-image-url'
 import { getCanonicalPageUrl, mapPageUrl } from '@/lib/map-page-url'
 import { hideSubtitle } from '@/lib/post-title'
 import { searchNotion } from '@/lib/search-notion'
-import { getTextLanguage } from '@/lib/text-language'
+import { getOtherLanguage, getTextLanguage } from '@/lib/text-language'
 import { useDarkMode } from '@/lib/use-dark-mode'
 import { useMachineTranslation } from '@/lib/use-machine-translation'
 import { useReveal } from '@/lib/use-reveal'
@@ -30,6 +30,7 @@ import { Loading } from './Loading'
 import { Page404 } from './Page404'
 import { PageHead } from './PageHead'
 import {
+  PostLanguageContext,
   PostMeta,
   PostTitleContext,
   PostVersionsContext,
@@ -127,6 +128,7 @@ export function NotionPage({
   error,
   pageId,
   versions,
+  language: originalLanguage,
   translationSource
 }: types.PageProps) {
   const router = useRouter()
@@ -201,6 +203,12 @@ export function NotionPage({
   }
 
   const title = getBlockTitle(block, recordMap) || site.name
+  const titleLanguage = getTextLanguage(title)
+  const language = !originalLanguage
+    ? titleLanguage
+    : translation?.state === 'on'
+      ? getOtherLanguage(originalLanguage)
+      : originalLanguage
 
   console.log('notion page', {
     isDev: config.isDev,
@@ -219,9 +227,7 @@ export function NotionPage({
   }
 
   // the root Notion page lives at /more; the homepage is the blog index
-  const version = versions?.find(
-    ({ language }) => language === getTextLanguage(title)
-  )
+  const version = versions?.find((version) => version.language === language)
   const canonicalPageUrl =
     !config.isDev &&
     (pageId === site.rootNotionPageId
@@ -259,44 +265,50 @@ export function NotionPage({
       {isLiteMode && <BodyClassName className='notion-lite' />}
       {isDarkMode && <BodyClassName className='dark-mode' />}
 
-      <div key={pageKey} lang={getTextLanguage(title)}>
-        <PostTitleContext.Provider value={title}>
-          <PostVersionsContext.Provider value={versions ?? []}>
-            <TranslationContext.Provider value={translation}>
-              <FootnotesContext.Provider value={footnotes}>
-                <NotionRenderer
-                  bodyClassName={cs(
-                    styles.notion,
-                    pageId === site.rootNotionPageId && 'index-page'
-                  )}
-                  darkMode={isDarkMode}
-                  components={components}
-                  recordMap={shownRecordMap}
-                  rootPageId={site.rootNotionPageId}
-                  rootDomain={site.domain}
-                  fullPage={!isLiteMode}
-                  previewImages={!!recordMap.preview_images}
-                  showCollectionViewDropdown={false}
-                  defaultPageIcon={config.defaultPageIcon}
-                  defaultPageCover={config.defaultPageCover}
-                  defaultPageCoverPosition={config.defaultPageCoverPosition}
-                  mapPageUrl={siteMapPageUrl}
-                  mapImageUrl={mapImageUrl}
-                  searchNotion={config.isSearchEnabled ? searchNotion : null}
-                  footer={footer}
-                  pageFooter={
-                    footnotes && (
-                      <FootnoteList
-                        footnotes={footnotes}
-                        language={getTextLanguage(title)}
-                      />
-                    )
-                  }
-                />
-              </FootnotesContext.Provider>
-            </TranslationContext.Provider>
-          </PostVersionsContext.Provider>
-        </PostTitleContext.Provider>
+      <div
+        key={pageKey}
+        lang={language}
+        className={cs(titleLanguage === 'en' && 'english-title')}
+      >
+        <PostLanguageContext.Provider value={language}>
+          <PostTitleContext.Provider value={title}>
+            <PostVersionsContext.Provider value={versions ?? []}>
+              <TranslationContext.Provider value={translation}>
+                <FootnotesContext.Provider value={footnotes}>
+                  <NotionRenderer
+                    bodyClassName={cs(
+                      styles.notion,
+                      pageId === site.rootNotionPageId && 'index-page'
+                    )}
+                    darkMode={isDarkMode}
+                    components={components}
+                    recordMap={shownRecordMap}
+                    rootPageId={site.rootNotionPageId}
+                    rootDomain={site.domain}
+                    fullPage={!isLiteMode}
+                    previewImages={!!recordMap.preview_images}
+                    showCollectionViewDropdown={false}
+                    defaultPageIcon={config.defaultPageIcon}
+                    defaultPageCover={config.defaultPageCover}
+                    defaultPageCoverPosition={config.defaultPageCoverPosition}
+                    mapPageUrl={siteMapPageUrl}
+                    mapImageUrl={mapImageUrl}
+                    searchNotion={config.isSearchEnabled ? searchNotion : null}
+                    footer={footer}
+                    pageFooter={
+                      footnotes && (
+                        <FootnoteList
+                          footnotes={footnotes}
+                          language={language}
+                        />
+                      )
+                    }
+                  />
+                </FootnotesContext.Provider>
+              </TranslationContext.Provider>
+            </PostVersionsContext.Provider>
+          </PostTitleContext.Provider>
+        </PostLanguageContext.Provider>
       </div>
     </>
   )

@@ -5,9 +5,14 @@ import pMap from 'p-map'
 import type * as types from './types'
 import { type BlogPost, getBlogPosts } from './get-blog-posts'
 import { getPage } from './notion'
-import { getTextLanguage, type Language } from './text-language'
+import {
+  getMainLanguage,
+  getOtherLanguage,
+  getTextLanguage,
+  type Language
+} from './text-language'
 import { isTranslationEnabled } from './translate-part'
-import { getTranslationParts } from './translation-parts'
+import { getBodyText, getTranslationParts } from './translation-parts'
 
 /** One language of a post. */
 export interface PostVersion {
@@ -20,16 +25,30 @@ export interface PostWithVersions extends BlogPost {
   versions: PostVersion[]
 }
 
+/** What a post is written in, whatever the language of its title. */
+export function getPostLanguage(
+  postId: string,
+  recordMap: ExtendedRecordMap
+): Language {
+  const text = getBodyText(postId, recordMap)
+  return text.trim()
+    ? getMainLanguage(text)
+    : getTextLanguage(
+        getBlockTitle(getBlockValue(recordMap.block[postId]), recordMap)
+      )
+}
+
 /**
  * A post's translation is a page inside the post's own Notion page, with its
- * title in the other language.
+ * title in the other language or with the very title of the post.
  */
 export function findTranslation(
   postId: string,
   recordMap: ExtendedRecordMap
 ): PageBlock | undefined {
   const post = getBlockValue(recordMap.block[postId])
-  const language = getTextLanguage(getBlockTitle(post, recordMap))
+  const postTitle = getBlockTitle(post, recordMap)
+  const language = getPostLanguage(postId, recordMap)
 
   return (post?.content ?? [])
     .map((id) => getBlockValue(recordMap.block[id]) as PageBlock)
@@ -39,7 +58,9 @@ export function findTranslation(
         block.alive !== false &&
         block.parent_id === postId &&
         getBlockTitle(block, recordMap)
-      return title && getTextLanguage(title) !== language
+      return (
+        title && (title === postTitle || getTextLanguage(title) !== language)
+      )
     })
 }
 
@@ -47,14 +68,12 @@ function getVersions(
   post: BlogPost,
   recordMap: ExtendedRecordMap
 ): PostVersion[] {
-  const versions: PostVersion[] = [
-    { language: getTextLanguage(post.title), path: post.path }
-  ]
+  const language = getPostLanguage(post.id, recordMap)
+  const versions: PostVersion[] = [{ language, path: post.path }]
 
-  const translation = findTranslation(post.id, recordMap)
-  if (translation) {
-    const language = getTextLanguage(getBlockTitle(translation, recordMap))
-    versions.push({ language, path: `${post.path}/${language}` })
+  if (findTranslation(post.id, recordMap)) {
+    const other = getOtherLanguage(language)
+    versions.push({ language: other, path: `${post.path}/${other}` })
   }
 
   return versions
@@ -127,6 +146,7 @@ export async function getPostVersion(
       return {
         ...props,
         versions,
+        language: versions[0].language,
         translationSource: {
           postId: post.id,
           editedTime: post.editedTime,
@@ -134,7 +154,7 @@ export async function getPostVersion(
         }
       }
     }
-    return { ...props, versions }
+    return { ...props, versions, language: versions[0].language }
   }
 
   if (!translation || versions[1].language !== language) {
@@ -160,7 +180,8 @@ export async function getPostVersion(
       ...translated,
       collection: { ...recordMap.collection, ...translated.collection }
     },
-    versions
+    versions,
+    language: versions[1].language
   }
 }
 

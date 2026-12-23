@@ -1,9 +1,4 @@
-import {
-  getAllPagesInSpace,
-  getBlockTitle,
-  getBlockValue,
-  uuidToId
-} from 'notion-utils'
+import { getAllPagesInSpace, getBlockValue, uuidToId } from 'notion-utils'
 import pMemoize from 'p-memoize'
 
 import type * as types from './types'
@@ -13,8 +8,8 @@ import { includeNotionIdInUrls } from './config'
 import { getCanonicalPageId } from './get-canonical-page-id'
 import { isPageHidden } from './is-page-hidden'
 import { getPageRecordMap } from './notion-api'
-import { findTranslation } from './post-versions'
-import { getTextLanguage } from './text-language'
+import { findTranslation, getPostLanguage } from './post-versions'
+import { getOtherLanguage } from './text-language'
 
 const uuid = !!includeNotionIdInUrls
 
@@ -77,7 +72,7 @@ async function getAllPagesImpl(
         findTranslation(parent.id, parentMap)?.id === pageId
 
       const canonicalPageId = isTranslation
-        ? `${getCanonicalPageId(parent.id, parentMap, { uuid })}/${getTextLanguage(getBlockTitle(block, recordMap))}`
+        ? `${getCanonicalPageId(parent.id, parentMap, { uuid })}/${getOtherLanguage(getPostLanguage(parent.id, parentMap))}`
         : getCanonicalPageId(pageId, recordMap, { uuid })
 
       if (map[canonicalPageId]) {

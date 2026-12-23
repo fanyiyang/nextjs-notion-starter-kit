@@ -2,8 +2,9 @@ import { type NextApiRequest, type NextApiResponse } from 'next'
 
 import { getBlogPosts } from '@/lib/get-blog-posts'
 import { getPage } from '@/lib/notion'
+import { getPostLanguage } from '@/lib/post-versions'
 import { toMarkup } from '@/lib/rich-text'
-import { getTextLanguage } from '@/lib/text-language'
+import { getOtherLanguage } from '@/lib/text-language'
 import { isTranslationEnabled, translatePart } from '@/lib/translate-part'
 import { getTranslationParts } from '@/lib/translation-parts'
 
@@ -38,7 +39,8 @@ export default async function translate(
     return res.status(409).json({ error: 'the post has changed' })
   }
 
-  const parts = getTranslationParts(post.id, await getPage(post.id))
+  const recordMap = await getPage(post.id)
+  const parts = getTranslationParts(post.id, recordMap)
   const items = /^\d+$/.test(String(part)) && parts[Number(part)]
   if (!items || String(Number(part)) !== part) {
     return res.status(404).json({ error: 'no such part' })
@@ -52,7 +54,7 @@ export default async function translate(
         .join('\n')
         .replaceAll(/<\/?\d+\/?>/g, '')
         .slice(-600),
-      to: getTextLanguage(post.title) === 'zh' ? 'en' : 'zh'
+      to: getOtherLanguage(getPostLanguage(post.id, recordMap))
     })
 
     res.setHeader(
