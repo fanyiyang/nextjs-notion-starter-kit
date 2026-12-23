@@ -55,6 +55,9 @@ export const domain: string = getSiteConfig('domain')
 export const description: string = getSiteConfig('description', 'Notion Blog')
 export const language: string = getSiteConfig('language', 'en')
 
+// the time zone that publish dates are in
+export const timeZone: string = getSiteConfig('timeZone', 'UTC')
+
 // social accounts
 export const twitter: string | null = getSiteConfig('twitter', null)
 export const mastodon: string | null = getSiteConfig('mastodon', null)

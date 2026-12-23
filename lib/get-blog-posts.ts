@@ -9,21 +9,24 @@ import {
 import { blogDatabaseId } from './config'
 import { getCanonicalPageId } from './get-canonical-page-id'
 import { getPage } from './notion'
+import { getPostDate, isPostLive } from './post-date'
 
 export interface BlogPost {
   id: string
   title: string
   path: string
-  // publish date in milliseconds since the epoch
-  date: number
+  // when it went live, in milliseconds since the epoch
+  time: number
+  // the date to print, as YYYY-MM-DD
+  day: string
 }
 
 /**
  * Lists the posts in the Notion blog database, newest first.
  *
- * A post is dated by its "Published" property, or by when its Notion page was
- * created if that is empty. Posts whose "Public" checkbox is unticked are left
- * out.
+ * Drafts ("Public" is not ticked) and scheduled posts ("Published" is in the
+ * future) are left out. The homepage is rebuilt every few seconds while people
+ * visit it, so a scheduled post shows up by itself when its time comes.
  */
 export async function getBlogPosts(): Promise<BlogPost[]> {
   if (!blogDatabaseId) {
@@ -48,16 +51,15 @@ export function getBlogPostsFromRecordMap(
         block.parent_table === 'collection' &&
         collectionIds.has(block.parent_id) &&
         !(block as { is_template?: boolean }).is_template &&
-        (getPageProperty<boolean | null>('Public', block, recordMap) ?? true)
+        (getPageProperty<boolean | null>('Public', block, recordMap) ?? true) &&
+        isPostLive(block, recordMap)
     )
     .map((block) => ({
       id: block.id,
       title: getBlockTitle(block, recordMap),
       path: `/${getCanonicalPageId(block.id, recordMap, { uuid: false }) || parsePageId(block.id, { uuid: false })}`,
-      date:
-        getPageProperty<number>('Published', block, recordMap) ||
-        block.created_time
+      ...getPostDate(block, recordMap)
     }))
     .filter((post) => post.title)
-    .toSorted((a, b) => b.date - a.date)
+    .toSorted((a, b) => b.time - a.time)
 }

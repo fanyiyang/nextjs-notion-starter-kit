@@ -92,7 +92,7 @@ a:focus-visible,
 }
 
 /* Chinese characters fill their box, so they need a smaller size and more air */
-:lang(zh) .notion {
+.notion:lang(zh) {
   font-size: 18px;
   line-height: 1.9;
 }
@@ -135,7 +135,7 @@ a:focus-visible,
   text-wrap: balance;
 }
 
-:lang(zh) .notion-title {
+.notion-title:lang(zh) {
   font-size: 34px;
   line-height: 1.4;
   letter-spacing: 0.01em;
@@ -177,7 +177,13 @@ a:focus-visible,
   width: 96px;
   height: 96px;
   margin-left: 0;
+  border-radius: 10px;
   box-shadow: 0 0 0 4px var(--paper);
+}
+
+.notion-page-icon-hero.notion-page-icon-image .notion-page-icon,
+.notion-page-icon-hero.notion-page-icon-image img {
+  border-radius: 10px;
 }
 
 /* ---- text ---------------------------------------------------------------- */
@@ -189,7 +195,7 @@ a:focus-visible,
   text-wrap: pretty;
 }
 
-:lang(zh) .notion-text {
+.notion-text:lang(zh) {
   margin-bottom: calc(3 * var(--unit));
 }
 
@@ -225,16 +231,16 @@ a:focus-visible,
   font-size: 23px;
 }
 
-:lang(zh) .notion-h1 {
+.notion-h1:lang(zh) {
   font-size: 27px;
 }
 
-:lang(zh) .notion-h2 {
+.notion-h2:lang(zh) {
   font-size: 24px;
 }
 
-:lang(zh) .notion-h3,
-:lang(zh) .notion-h4 {
+.notion-h3:lang(zh),
+.notion-h4:lang(zh) {
   font-size: 20px;
 }
 
@@ -243,8 +249,8 @@ a:focus-visible,
 }
 
 /* slanted Chinese is hard to read; Kaiti is the usual stand-in for italics */
-:lang(zh) .notion em,
-:lang(zh) .notion .notion-i {
+.notion em:lang(zh),
+.notion .notion-i:lang(zh) {
   font-family: var(--kaiti);
   font-style: normal;
 }
@@ -259,8 +265,8 @@ a:focus-visible,
   line-height: inherit;
 }
 
-.notion-quote .notion-text:last-child {
-  margin-bottom: 0;
+.notion-quote .notion-text {
+  margin: calc(1.5 * var(--unit)) 0 0;
 }
 
 .notion-list {
@@ -368,7 +374,7 @@ a:focus-visible,
   background-repeat: no-repeat;
   background-position: 0 0;
   background-size: 100% 100%;
-  animation: highlight 900ms 450ms var(--ease) backwards;
+  animation: highlight 750ms 450ms ease-in-out backwards;
 }
 
 /* one stroke across neighboring runs, like plain text followed by italics;
@@ -394,11 +400,12 @@ span[class$='_background'] + :is(em, b) > span[class$='_background'],
   margin-left: 0;
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
+  animation-delay: 1100ms;
 }
 
 /* a whole paragraph or link in a highlight color */
-div[class*='_background'],
-a[class*='_background'] {
+.notion div[class*='_background'][class],
+.notion a[class*='_background'][class] {
   width: fit-content;
   max-width: 100%;
   padding: 0.1em 0.5em;
@@ -475,7 +482,7 @@ a[class*='_background'] {
     font-size: 19px;
   }
 
-  :lang(zh) .notion {
+  .notion:lang(zh) {
     font-size: 17px;
     line-height: 1.85;
   }
@@ -490,7 +497,7 @@ a[class*='_background'] {
     font-size: 33px;
   }
 
-  :lang(zh) .notion-title {
+  .notion-title:lang(zh) {
     font-size: 28px;
   }
 

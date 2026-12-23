@@ -37,11 +37,8 @@ export function BlogIndex({
               className={styles.post}
               lang={getTextLanguage(post.title)}
             >
-              <time
-                className={styles.date}
-                dateTime={new Date(post.date).toISOString().slice(0, 10)}
-              >
-                {formatPostDate(post.date, 'en')}
+              <time className={styles.date} dateTime={post.day}>
+                {formatPostDate(post.day, 'en')}
               </time>
               <h1 className={styles.title}>
                 <Link href={post.path}>{post.title}</Link>

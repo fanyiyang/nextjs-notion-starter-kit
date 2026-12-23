@@ -10,6 +10,7 @@ export interface SiteConfig {
   author: string
   description?: string
   language?: string
+  timeZone?: string
 
   twitter?: string
   github?: string

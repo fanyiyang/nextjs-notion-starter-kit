@@ -1,10 +1,10 @@
-/** Notion dates have no time zone, so format them in UTC to keep the same day. */
+/** Prints a YYYY-MM-DD date, short like 12/22/26 or long in the post's language. */
 export function formatPostDate(
-  date: number,
+  day: string,
   language: 'zh' | 'en',
   style: 'short' | 'long' = 'short'
 ) {
-  return new Date(date).toLocaleDateString(
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString(
     style === 'long' && language === 'zh' ? 'zh-CN' : 'en-US',
     style === 'long'
       ? { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }

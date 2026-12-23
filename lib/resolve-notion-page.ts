@@ -4,8 +4,10 @@ import { getBlockValue, getPageProperty, parsePageId } from 'notion-utils'
 import * as acl from './acl'
 import { environment, pageUrlAdditions, pageUrlOverrides, site } from './config'
 import { db } from './db'
+import { getBlogPosts } from './get-blog-posts'
 import { getSiteMap } from './get-site-map'
 import { getPage } from './notion'
+import { isPostLive } from './post-date'
 
 export async function resolveNotionPage(domain: string, rawPageId?: string) {
   let pageId: string
@@ -30,6 +32,14 @@ export async function resolveNotionPage(domain: string, rawPageId?: string) {
     // TODO: should we use a TTL for these mappings or make them permanent?
     // const cacheTTL = 8.64e7 // one day in milliseconds
     const cacheTTL = undefined // disable cache TTL
+
+    if (!pageId) {
+      // look among the live posts first: this list is always fresh, while the
+      // site map below is kept for as long as the server runs, so a new post
+      // would be missing from it
+      const posts = await getBlogPosts()
+      pageId = posts.find((post) => post.path === `/${rawPageId}`)?.id
+    }
 
     if (!pageId && useUriToPageIdCache) {
       try {
@@ -88,12 +98,13 @@ export async function resolveNotionPage(domain: string, rawPageId?: string) {
 
   // pages explicitly marked non-public via a "Public" checkbox property are
   // hidden even when accessed directly by page ID (the site map only guards
-  // slug URLs, the sitemap, and the RSS feed)
+  // slug URLs, the sitemap, and the RSS feed), and so are scheduled posts
   const blockKeys = Object.keys(recordMap?.block || {})
   const block = getBlockValue(recordMap?.block?.[blockKeys[0]])
   if (
     block &&
-    !(getPageProperty<boolean | null>('Public', block, recordMap) ?? true)
+    (!(getPageProperty<boolean | null>('Public', block, recordMap) ?? true) ||
+      (block.type === 'page' && !isPostLive(block, recordMap)))
   ) {
     return {
       error: {

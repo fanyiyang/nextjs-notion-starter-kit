@@ -11,6 +11,7 @@ import * as config from './config'
 import { includeNotionIdInUrls } from './config'
 import { getCanonicalPageId } from './get-canonical-page-id'
 import { getPageRecordMap } from './notion-api'
+import { isPostLive } from './post-date'
 
 const uuid = !!includeNotionIdInUrls
 
@@ -54,7 +55,10 @@ async function getAllPagesImpl(
 
       const block = getBlockValue(recordMap.block[pageId])
       if (
-        !(getPageProperty<boolean | null>('Public', block, recordMap) ?? true)
+        !(
+          getPageProperty<boolean | null>('Public', block, recordMap) ?? true
+        ) ||
+        (block.type === 'page' && !isPostLive(block, recordMap))
       ) {
         return map
       }

@@ -17,7 +17,11 @@ const heading = (title: string): Line => ({
   type: 'sub_header',
   runs: [[title]]
 })
-const quote = (...runs: Run[]): Line => ({ type: 'quote', runs })
+const quote = (title: string, ...children: string[]): Line => ({
+  type: 'quote',
+  runs: [[title]],
+  children: children.map((child) => text([child]))
+})
 
 const samples: Record<string, { title: string; lines: Line[] }> = {
   zh: {
@@ -40,9 +44,10 @@ const samples: Record<string, { title: string; lines: Line[] }> = {
       text([
         '页面往下滚动时，每一段会轻轻浮上来，只出现一次，不会反复打扰阅读。如果系统里打开了“减少动态效果”，这些动画会自动关掉。'
       ]),
-      quote([
-        '引用的文字用一条细线标出来，颜色比正文浅一些。The quoted text can also be in English, and it keeps the same rhythm.'
-      ]),
+      quote(
+        '引用的文字用一条细线标出来，颜色比正文浅一些。',
+        'The quoted text can also be in English, and it keeps the same rhythm.'
+      ),
       text(
         ['链接也用同一种强调色，'],
         ['鼠标移上去时下划线会收起来', [['a', 'https://www.fanyiyang.top']]],
@@ -81,9 +86,9 @@ const samples: Record<string, { title: string; lines: Line[] }> = {
       text([
         'As the page scrolls, each paragraph rises gently into place, once. With “reduce motion” switched on in the system settings, all of this stays still.'
       ]),
-      quote([
+      quote(
         'Quoted words get a thin rule on the left and a slightly lighter color than the text around them.'
-      ]),
+      ),
       text(
         ['Links share the same accent color, and '],
         [
@@ -132,16 +137,27 @@ function getSampleRecordMap(lang: string): ExtendedRecordMap {
       }
     }
   }
-  for (const [i, line] of lines.entries()) {
-    block[id(i)] = {
+  const blocks = lines.flatMap((line, i) => [
+    { line, blockId: id(i), parentId: pageId },
+    ...(line.children ?? []).map((child, j) => ({
+      line: child,
+      blockId: id(50 + i * 5 + j),
+      parentId: id(i)
+    }))
+  ])
+  for (const { line, blockId, parentId } of blocks) {
+    block[blockId] = {
       role: 'reader',
       value: {
-        id: id(i),
+        id: blockId,
         type: line.type,
-        parent_id: pageId,
+        parent_id: parentId,
         parent_table: 'block',
         alive: true,
-        properties: { title: line.runs }
+        properties: { title: line.runs },
+        content: blocks
+          .filter((other) => other.parentId === blockId)
+          .map((other) => other.blockId)
       }
     }
   }

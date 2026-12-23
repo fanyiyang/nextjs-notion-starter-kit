@@ -19,6 +19,9 @@ export default siteConfig({
   // primary content language, used for <html lang> and the RSS feed (optional)
   language: 'zh',
 
+  // time zone for the dates of posts, and for when scheduled posts go live
+  timeZone: 'America/New_York',
+
   // social usernames (optional)
   twitter: 'yiyang',
   github: 'fanyiyang',
