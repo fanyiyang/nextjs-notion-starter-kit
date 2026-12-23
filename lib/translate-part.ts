@@ -45,6 +45,7 @@ export async function translatePart(
     items.map((item, i) => [i, toMarkup(item.text)])
   )
 
+  // only on this test branch: no model is called
   if (process.env.VERCEL_ENV === 'preview') {
     await new Promise((resolve) => setTimeout(resolve, 3000))
     return items.map(({ text }) => [['[test] '], ...text] as Decoration[])
