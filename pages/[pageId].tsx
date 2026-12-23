@@ -1,6 +1,7 @@
 import { type GetStaticProps } from 'next'
 
 import { NotionPage } from '@/components/NotionPage'
+import { isBlogDatabase } from '@/lib/blog-database'
 import { domain } from '@/lib/config'
 import { resolveNotionPage } from '@/lib/resolve-notion-page'
 import { type PageProps, type Params } from '@/lib/types'
@@ -17,6 +18,14 @@ export const getStaticProps: GetStaticProps<PageProps, Params> = async (
       // serve a real 404 (with the correct status code) instead of rendering
       // an error page with a 200
       return { notFound: true, revalidate: 60 }
+    }
+
+    if ('pageId' in props && isBlogDatabase(props.pageId)) {
+      // the homepage is the public list of posts
+      return {
+        redirect: { destination: '/', permanent: false },
+        revalidate: 60
+      }
     }
 
     return { props, revalidate: 10 }

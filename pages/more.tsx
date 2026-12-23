@@ -1,4 +1,5 @@
 import { NotionPage } from '@/components/NotionPage'
+import { omitBlogDatabase } from '@/lib/blog-database'
 import { domain } from '@/lib/config'
 import { resolveNotionPage } from '@/lib/resolve-notion-page'
 
@@ -6,6 +7,10 @@ import { resolveNotionPage } from '@/lib/resolve-notion-page'
 export const getStaticProps = async () => {
   try {
     const props = await resolveNotionPage(domain)
+
+    if ('recordMap' in props && props.recordMap) {
+      props.recordMap = omitBlogDatabase(props.recordMap)
+    }
 
     return { props, revalidate: 10 }
   } catch (err) {

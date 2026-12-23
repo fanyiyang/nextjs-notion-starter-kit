@@ -7,6 +7,7 @@ import {
 import pMemoize from 'p-memoize'
 
 import type * as types from './types'
+import { isBlogDatabase } from './blog-database'
 import * as config from './config'
 import { includeNotionIdInUrls } from './config'
 import { getCanonicalPageId } from './get-canonical-page-id'
@@ -51,6 +52,10 @@ async function getAllPagesImpl(
       const recordMap = pageMap[pageId]
       if (!recordMap) {
         throw new Error(`Error loading page "${pageId}"`)
+      }
+
+      if (isBlogDatabase(pageId)) {
+        return map
       }
 
       const block = getBlockValue(recordMap.block[pageId])

@@ -18,6 +18,10 @@ export default withBundleAnalyzer({
       ]
     }
   ],
+  redirects: async () => [
+    // the homepage is the list of posts
+    { source: '/blog', destination: '/', permanent: false }
+  ],
   rewrites: async () => [
     {
       // the manifest is generated from `site.config.ts` by `pages/api/manifest.ts`
