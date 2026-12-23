@@ -19,6 +19,8 @@ export interface BlogPost {
   time: number
   // the date to print, as YYYY-MM-DD
   day: string
+  // when its Notion page was last edited
+  editedTime: number
 }
 
 /**
@@ -58,7 +60,8 @@ export function getBlogPostsFromRecordMap(
       id: block.id,
       title: getBlockTitle(block, recordMap),
       path: `/${getCanonicalPageId(block.id, recordMap, { uuid: false }) || parsePageId(block.id, { uuid: false })}`,
-      ...getPostDate(block, recordMap)
+      ...getPostDate(block, recordMap),
+      editedTime: block.last_edited_time ?? 0
     }))
     .filter((post) => post.title)
     .toSorted((a, b) => b.time - a.time)

@@ -20,7 +20,13 @@ export default withBundleAnalyzer({
   ],
   redirects: async () => [
     // the homepage is the list of posts
-    { source: '/blog', destination: '/', permanent: false }
+    { source: '/blog', destination: '/', permanent: false },
+    // was published as a post of its own before posts had two languages
+    {
+      source: '/the-dystopia-nobody-believes-in-zh',
+      destination: '/the-dystopia-nobody-believes-in',
+      permanent: false
+    }
   ],
   rewrites: async () => [
     {

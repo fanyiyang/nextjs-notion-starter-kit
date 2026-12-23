@@ -1,11 +1,29 @@
 import { type ExtendedRecordMap } from 'notion-types'
 import { getBlockValue, parsePageId } from 'notion-utils'
 
-import { blogDatabaseId } from './config'
+import { blogDatabaseId, homepagePhotoPageId } from './config'
 
 /** Whether a Notion ID, with or without dashes, is the blog database's. */
 export function isBlogDatabase(id?: string): boolean {
   return !!blogDatabaseId && parsePageId(id, { uuid: false }) === blogDatabaseId
+}
+
+/** Whether a Notion ID is that of the page holding the homepage's photo. */
+export function isHomepagePhotoPage(id?: string): boolean {
+  return (
+    !!homepagePhotoPageId &&
+    parsePageId(id, { uuid: false }) === homepagePhotoPageId
+  )
+}
+
+/** Takes the link to the photo's page out of the root page. */
+export function omitHomepagePhotoPage(recordMap: ExtendedRecordMap): void {
+  for (const entry of Object.values(recordMap.block)) {
+    const value = getBlockValue(entry)
+    if (value?.content?.some((id) => isHomepagePhotoPage(id))) {
+      value.content = value.content.filter((id) => !isHomepagePhotoPage(id))
+    }
+  }
 }
 
 /**

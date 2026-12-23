@@ -1,18 +1,20 @@
 import {
   getAllPagesInSpace,
+  getBlockTitle,
   getBlockValue,
-  getPageProperty,
   uuidToId
 } from 'notion-utils'
 import pMemoize from 'p-memoize'
 
 import type * as types from './types'
-import { isBlogDatabase } from './blog-database'
+import { isBlogDatabase, isHomepagePhotoPage } from './blog-database'
 import * as config from './config'
 import { includeNotionIdInUrls } from './config'
 import { getCanonicalPageId } from './get-canonical-page-id'
+import { isPageHidden } from './is-page-hidden'
 import { getPageRecordMap } from './notion-api'
-import { isPostLive } from './post-date'
+import { findTranslation } from './post-versions'
+import { getTextLanguage } from './text-language'
 
 const uuid = !!includeNotionIdInUrls
 
@@ -54,23 +56,29 @@ async function getAllPagesImpl(
         throw new Error(`Error loading page "${pageId}"`)
       }
 
-      if (isBlogDatabase(pageId)) {
+      if (isBlogDatabase(pageId) || isHomepagePhotoPage(pageId)) {
         return map
       }
 
       const block = getBlockValue(recordMap.block[pageId])
-      if (
-        !(
-          getPageProperty<boolean | null>('Public', block, recordMap) ?? true
-        ) ||
-        (block.type === 'page' && !isPostLive(block, recordMap))
-      ) {
+      if (isPageHidden(block, recordMap)) {
         return map
       }
 
-      const canonicalPageId = getCanonicalPageId(pageId, recordMap, {
-        uuid
-      })
+      // pages inside a post go by the post: they are hidden while it is, and
+      // its translation has an address under the post's
+      const parentMap = pageMap[block.parent_id]
+      const parent = getBlockValue(parentMap?.block[block.parent_id])
+      if (parent && isPageHidden(parent, parentMap)) {
+        return map
+      }
+      const isTranslation =
+        parent?.parent_table === 'collection' &&
+        findTranslation(parent.id, parentMap)?.id === pageId
+
+      const canonicalPageId = isTranslation
+        ? `${getCanonicalPageId(parent.id, parentMap, { uuid })}/${getTextLanguage(getBlockTitle(block, recordMap))}`
+        : getCanonicalPageId(pageId, recordMap, { uuid })
 
       if (map[canonicalPageId]) {
         // you can have multiple pages in different collections that have the same id

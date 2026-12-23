@@ -2,6 +2,8 @@ import { type ParsedUrlQuery } from 'node:querystring'
 
 import { type ExtendedRecordMap, type PageMap } from 'notion-types'
 
+import { type PostVersion } from './post-versions'
+
 export * from 'notion-types'
 
 export type NavigationStyle = 'default' | 'custom'
@@ -16,6 +18,8 @@ export interface PageProps {
   recordMap?: ExtendedRecordMap
   pageId?: string
   error?: PageError
+  /** for a blog post: the languages it can be read in */
+  versions?: PostVersion[]
 }
 
 export interface Params extends ParsedUrlQuery {

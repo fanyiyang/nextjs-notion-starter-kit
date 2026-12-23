@@ -33,6 +33,11 @@ export const rootNotionSpaceId: string | null =
 export const blogDatabaseId: string | null =
   parsePageId(getSiteConfig('blogDatabaseId', null), { uuid: false }) ?? null
 
+// the Notion page with the photo that the homepage shows (optional)
+export const homepagePhotoPageId: string | null =
+  parsePageId(getSiteConfig('homepagePhotoPageId', null), { uuid: false }) ??
+  null
+
 export const pageUrlOverrides = cleanPageUrlMap(
   getSiteConfig('pageUrlOverrides', {}) || {},
   { label: 'pageUrlOverrides' }

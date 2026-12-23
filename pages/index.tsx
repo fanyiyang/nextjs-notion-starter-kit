@@ -1,12 +1,17 @@
 import { BlogIndex } from '@/components/BlogIndex'
 import { domain, site } from '@/lib/config'
 import { getBlogPosts } from '@/lib/get-blog-posts'
+import { getHomepagePhoto } from '@/lib/get-homepage-photo'
+import { addPostVersions } from '@/lib/post-versions'
 
 export const getStaticProps = async () => {
   try {
-    const posts = await getBlogPosts()
+    const [posts, photo] = await Promise.all([
+      getBlogPosts().then(addPostVersions),
+      getHomepagePhoto()
+    ])
 
-    return { props: { site, posts }, revalidate: 10 }
+    return { props: { site, posts, photo }, revalidate: 10 }
   } catch (err) {
     console.error('page error', domain, err)
 

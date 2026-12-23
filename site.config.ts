@@ -62,12 +62,15 @@ export default siteConfig({
   // the Notion database that the homepage lists posts from, newest first
   blogDatabaseId: '43fdb8a02d4c81e9ba28f0683a9ad717',
 
+  // the Notion page with the photo that the homepage shows beside the posts
+  homepagePhotoPageId: '43fdb8a02d4c81938aece7dad5d09f87',
+
   // links in the header of the homepage and of every Notion page
   navigationStyle: 'custom',
   navigationLinks: [
     { title: 'Blog', url: '/' },
     { title: 'Travel', url: 'https://fanyiyang.github.io/travel-map/' },
     { title: 'Photos', url: '/photos' },
-    { title: '更多', url: '/more' }
+    { title: 'More', url: '/more' }
   ]
 })

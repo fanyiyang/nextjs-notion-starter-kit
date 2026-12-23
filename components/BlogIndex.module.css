@@ -4,16 +4,34 @@
   flex-direction: column;
 }
 
-.posts {
+.main {
   width: 100%;
   max-width: var(--page-width);
   margin: 0 auto;
   padding: calc(10 * var(--unit)) var(--gutter) calc(8 * var(--unit));
   flex: 1;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: calc(8 * var(--unit));
+}
+
+.withPhoto {
+  grid-template-columns: minmax(0, 1fr) clamp(200px, 24vw, 320px);
+}
+
+.photo {
+  align-self: start;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+  animation: rise 900ms 200ms var(--ease) backwards;
 }
 
 .post {
-  margin-bottom: calc(4.5 * var(--unit));
+  /* a date and a title close together, then a clear gap before the next post */
+  margin-bottom: 27px;
   animation: rise 800ms var(--ease) backwards;
 }
 
@@ -38,25 +56,35 @@
   animation-delay: 450ms;
 }
 
-.date {
-  display: block;
-  margin-bottom: calc(0.5 * var(--unit));
-  font-size: 18px;
-  line-height: 1.3;
+.meta {
+  display: flex;
+  gap: calc(2 * var(--unit));
+  font-size: 17px;
+  line-height: 22px;
+  letter-spacing: 0.02em;
+}
+
+.language {
+  color: var(--ink-soft);
+  transition: color 250ms ease;
+}
+
+.language:hover {
+  color: var(--accent);
 }
 
 .title {
   margin: 0;
   color: var(--accent);
   font-family: var(--display);
-  font-size: 31px;
+  font-size: 30px;
   font-weight: 500;
-  line-height: 1.3;
+  line-height: 36px;
+  text-wrap: pretty;
 }
 
 .title:lang(zh) {
-  font-size: 27px;
-  line-height: 1.5;
+  font-size: 26px;
 }
 
 .title a {
@@ -70,21 +98,25 @@
   background-size: 100% 1px;
 }
 
-@media only screen and (max-width: 566px) {
-  .posts {
-    padding-top: calc(7 * var(--unit));
+@media only screen and (max-width: 720px) {
+  .main {
+    padding-top: calc(6 * var(--unit));
+    gap: calc(5 * var(--unit));
   }
 
-  .post {
-    margin-bottom: calc(4 * var(--unit));
+  .withPhoto {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .date {
-    font-size: 17px;
+  /* small and above the posts, so that they still start on the first screen */
+  .photo {
+    order: -1;
+    width: 120px;
   }
 
   .title {
     font-size: 26px;
+    line-height: 31px;
   }
 
   .title:lang(zh) {

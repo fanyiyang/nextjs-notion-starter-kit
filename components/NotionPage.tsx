@@ -25,7 +25,7 @@ import { Footer } from './Footer'
 import { Loading } from './Loading'
 import { Page404 } from './Page404'
 import { PageHead } from './PageHead'
-import { PostMeta } from './PostMeta'
+import { PostMeta, PostVersionsContext } from './PostMeta'
 import { SiteHeader } from './SiteHeader'
 import styles from './styles.module.css'
 
@@ -116,7 +116,8 @@ export function NotionPage({
   site,
   recordMap,
   error,
-  pageId
+  pageId,
+  versions
 }: types.PageProps) {
   const router = useRouter()
   const lite = useSearchParam('lite')
@@ -183,11 +184,16 @@ export function NotionPage({
   }
 
   // the root Notion page lives at /more; the homepage is the blog index
+  const version = versions?.find(
+    ({ language }) => language === getTextLanguage(title)
+  )
   const canonicalPageUrl =
     !config.isDev &&
     (pageId === site.rootNotionPageId
       ? `https://${site.domain}/more`
-      : getCanonicalPageUrl(site, recordMap)(pageId))
+      : version
+        ? `https://${site.domain}${version.path}`
+        : getCanonicalPageUrl(site, recordMap)(pageId))
 
   const socialImage = mapImageUrl(
     getPageProperty<string>('Social Image', block, recordMap) ||
@@ -212,33 +218,36 @@ export function NotionPage({
         image={socialImage}
         url={canonicalPageUrl}
         favicon={favicon}
+        versions={versions}
       />
 
       {isLiteMode && <BodyClassName className='notion-lite' />}
       {isDarkMode && <BodyClassName className='dark-mode' />}
 
       <div key={pageId} lang={getTextLanguage(title)}>
-        <NotionRenderer
-          bodyClassName={cs(
-            styles.notion,
-            pageId === site.rootNotionPageId && 'index-page'
-          )}
-          darkMode={isDarkMode}
-          components={components}
-          recordMap={recordMap}
-          rootPageId={site.rootNotionPageId}
-          rootDomain={site.domain}
-          fullPage={!isLiteMode}
-          previewImages={!!recordMap.preview_images}
-          showCollectionViewDropdown={false}
-          defaultPageIcon={config.defaultPageIcon}
-          defaultPageCover={config.defaultPageCover}
-          defaultPageCoverPosition={config.defaultPageCoverPosition}
-          mapPageUrl={siteMapPageUrl}
-          mapImageUrl={mapImageUrl}
-          searchNotion={config.isSearchEnabled ? searchNotion : null}
-          footer={footer}
-        />
+        <PostVersionsContext.Provider value={versions ?? []}>
+          <NotionRenderer
+            bodyClassName={cs(
+              styles.notion,
+              pageId === site.rootNotionPageId && 'index-page'
+            )}
+            darkMode={isDarkMode}
+            components={components}
+            recordMap={recordMap}
+            rootPageId={site.rootNotionPageId}
+            rootDomain={site.domain}
+            fullPage={!isLiteMode}
+            previewImages={!!recordMap.preview_images}
+            showCollectionViewDropdown={false}
+            defaultPageIcon={config.defaultPageIcon}
+            defaultPageCover={config.defaultPageCover}
+            defaultPageCoverPosition={config.defaultPageCoverPosition}
+            mapPageUrl={siteMapPageUrl}
+            mapImageUrl={mapImageUrl}
+            searchNotion={config.isSearchEnabled ? searchNotion : null}
+            footer={footer}
+          />
+        </PostVersionsContext.Provider>
       </div>
     </>
   )

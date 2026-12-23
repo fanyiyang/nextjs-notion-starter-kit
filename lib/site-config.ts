@@ -4,6 +4,7 @@ export interface SiteConfig {
   rootNotionPageId: string
   rootNotionSpaceId?: string
   blogDatabaseId?: string | null
+  homepagePhotoPageId?: string | null
 
   name: string
   domain: string

@@ -1,8 +1,9 @@
 import { type GetStaticProps } from 'next'
 
 import { NotionPage } from '@/components/NotionPage'
-import { isBlogDatabase } from '@/lib/blog-database'
+import { isBlogDatabase, isHomepagePhotoPage } from '@/lib/blog-database'
 import { domain } from '@/lib/config'
+import { getPostVersion, getTranslationPath } from '@/lib/post-versions'
 import { resolveNotionPage } from '@/lib/resolve-notion-page'
 import { type PageProps, type Params } from '@/lib/types'
 
@@ -20,15 +21,27 @@ export const getStaticProps: GetStaticProps<PageProps, Params> = async (
       return { notFound: true, revalidate: 10 }
     }
 
-    if ('pageId' in props && isBlogDatabase(props.pageId)) {
-      // the homepage is the public list of posts
+    if (
+      'pageId' in props &&
+      (isBlogDatabase(props.pageId) || isHomepagePhotoPage(props.pageId))
+    ) {
+      // the homepage is where the posts and the photo are shown
       return {
         redirect: { destination: '/', permanent: false },
         revalidate: 60
       }
     }
 
-    return { props, revalidate: 10 }
+    // a translation is shown under the address of its post, like /my-post/en
+    const translationPath = await getTranslationPath(props)
+    if (translationPath) {
+      return {
+        redirect: { destination: translationPath, permanent: false },
+        revalidate: 60
+      }
+    }
+
+    return { props: await getPostVersion(props), revalidate: 10 }
   } catch (err) {
     console.error('page error', domain, rawPageId, err)
 

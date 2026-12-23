@@ -11,7 +11,8 @@ export function PageHead({
   pageId,
   image,
   url,
-  favicon
+  favicon,
+  versions
 }: types.PageProps & {
   title?: string
   description?: string
@@ -103,6 +104,16 @@ export function PageHead({
           <meta property='twitter:url' content={url} />
         </>
       )}
+
+      {versions?.length > 1 &&
+        versions.map((version) => (
+          <link
+            key={version.language}
+            rel='alternate'
+            hrefLang={version.language}
+            href={`https://${site?.domain}${version.path}`}
+          />
+        ))}
 
       <link
         rel='alternate'

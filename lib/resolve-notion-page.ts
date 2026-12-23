@@ -1,13 +1,13 @@
-import { type ExtendedRecordMap } from 'notion-types'
-import { getBlockValue, getPageProperty, parsePageId } from 'notion-utils'
+import { type Block, type ExtendedRecordMap } from 'notion-types'
+import { getBlockValue, parsePageId, uuidToId } from 'notion-utils'
 
 import * as acl from './acl'
 import { environment, pageUrlAdditions, pageUrlOverrides, site } from './config'
 import { db } from './db'
 import { getBlogPosts } from './get-blog-posts'
 import { getSiteMap } from './get-site-map'
+import { isPageHidden } from './is-page-hidden'
 import { getPage } from './notion'
-import { isPostLive } from './post-date'
 
 export async function resolveNotionPage(domain: string, rawPageId?: string) {
   let pageId: string
@@ -98,13 +98,13 @@ export async function resolveNotionPage(domain: string, rawPageId?: string) {
 
   // pages explicitly marked non-public via a "Public" checkbox property are
   // hidden even when accessed directly by page ID (the site map only guards
-  // slug URLs, the sitemap, and the RSS feed), and so are scheduled posts
+  // slug URLs, the sitemap, and the RSS feed), and so are scheduled posts and
+  // whatever is inside a hidden page, like the translation of a draft
   const blockKeys = Object.keys(recordMap?.block || {})
   const block = getBlockValue(recordMap?.block?.[blockKeys[0]])
   if (
     block &&
-    (!(getPageProperty<boolean | null>('Public', block, recordMap) ?? true) ||
-      (block.type === 'page' && !isPostLive(block, recordMap)))
+    (isPageHidden(block, recordMap) || (await isInsideHiddenPage(block)))
   ) {
     return {
       error: {
@@ -116,4 +116,20 @@ export async function resolveNotionPage(domain: string, rawPageId?: string) {
 
   const props = { site, recordMap, pageId }
   return { ...props, ...(await acl.pageAcl(props)) }
+}
+
+async function isInsideHiddenPage(block: Block): Promise<boolean> {
+  const parentId = block.parent_table === 'block' && block.parent_id
+  if (!parentId || uuidToId(parentId) === site.rootNotionPageId) {
+    return false
+  }
+
+  const recordMap = await getPage(parentId)
+  const parent = getBlockValue(recordMap.block[parentId])
+  if (!parent) {
+    return false
+  }
+
+  const isHidden = isPageHidden(parent, recordMap)
+  return isHidden || isInsideHiddenPage(parent)
 }

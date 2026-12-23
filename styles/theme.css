@@ -12,9 +12,9 @@
     'Noto Serif SC Variable', serif;
 
   /* widths */
-  --page-width: 1100px;
+  --page-width: 1440px;
   --text-width: 680px;
-  --gutter: 24px;
+  --gutter: clamp(24px, 4vw, 58px);
 
   /* one vertical unit; every gap on the site is a multiple of it */
   --unit: 8px;
@@ -173,7 +173,7 @@ a:focus-visible,
 
 .notion-page-has-cover .notion-page-icon-hero.notion-page-icon-image {
   top: -48px;
-  left: calc(2 * var(--gutter));
+  left: calc(var(--gutter) + 3 * var(--unit));
   width: 96px;
   height: 96px;
   margin-left: 0;
