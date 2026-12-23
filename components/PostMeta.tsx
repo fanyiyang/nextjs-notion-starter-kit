@@ -1,4 +1,3 @@
-import cs from 'classnames'
 import Link from 'next/link'
 import { type PageBlock } from 'notion-types'
 import * as React from 'react'
@@ -9,12 +8,10 @@ import { getPostDate } from '@/lib/post-date'
 import { splitPostTitle } from '@/lib/post-title'
 import { type PostVersion } from '@/lib/post-versions'
 import {
-  getOtherLanguage,
   getTextLanguage,
   type Language,
   languageNames
 } from '@/lib/text-language'
-import { type MachineTranslation } from '@/lib/use-machine-translation'
 
 import styles from './PostMeta.module.css'
 
@@ -26,10 +23,6 @@ export const PostLanguageContext = React.createContext<Language>('en')
 
 /** The languages that the post on the page can be read in. */
 export const PostVersionsContext = React.createContext<PostVersion[]>([])
-
-/** The machine translation of the post on the page, if it can have one. */
-export const TranslationContext =
-  React.createContext<MachineTranslation | null>(null)
 
 /**
  * What is under a post's title, in place of its table of properties: its
@@ -47,6 +40,10 @@ export function PostMeta({ block }: { block: PageBlock }) {
     versions.length > 1
       ? versions.filter((version) => version.language !== language)
       : []
+
+  const isMachine = versions.find(
+    (version) => version.language === language
+  )?.isMachine
 
   return (
     <>
@@ -70,53 +67,10 @@ export function PostMeta({ block }: { block: PageBlock }) {
           </Link>
         ))}
 
-        <TranslateButton language={language} />
+        {isMachine && (
+          <span>{language === 'zh' ? '机器翻译' : 'Machine translation'}</span>
+        )}
       </div>
-    </>
-  )
-}
-
-const translateLabels = {
-  zh: {
-    off: 'Translate to English',
-    loading: 'Translating…',
-    failed: 'Translation failed, try again',
-    on: '看英文原文',
-    note: '机器翻译'
-  },
-  en: {
-    off: '翻译成中文',
-    loading: '翻译中…',
-    failed: '翻译没成功，再试一次',
-    on: 'Read the Chinese original',
-    note: 'Machine translation'
-  }
-}
-
-/** `language` is that of the text on the page, translated or not. */
-function TranslateButton({ language }: { language: Language }) {
-  const translation = React.useContext(TranslationContext)
-  if (!translation) {
-    return null
-  }
-
-  const { state, toggle } = translation
-  const labels = translateLabels[language]
-  const other = getOtherLanguage(language)
-
-  return (
-    <>
-      {state === 'on' && <span>{labels.note}</span>}
-      <button
-        type='button'
-        className={cs(styles.language, state === 'loading' && styles.loading)}
-        // the button speaks to those who can't read the page as it is
-        lang={state === 'on' ? language : other}
-        aria-busy={state === 'loading'}
-        onClick={toggle}
-      >
-        {labels[state]}
-      </button>
     </>
   )
 }

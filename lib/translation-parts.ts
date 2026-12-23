@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+
 import {
   type Block,
   type Decoration,
@@ -9,42 +11,26 @@ import { toMarkup } from './rich-text'
 
 /** One piece of text of a post: a property of one of its Notion blocks. */
 export interface TextItem {
+  /** the block and the property */
+  key: string
   blockId: string
   property: string
   text: Decoration[]
+  /** changes with the text */
+  hash: string
 }
-
-/** What there is to read in a post under its title. */
-export function getBodyText(
-  postId: string,
-  recordMap: ExtendedRecordMap
-): string {
-  return getTextItems(postId, recordMap)
-    .filter((item) => item.blockId !== postId)
-    .map((item) => item.text.map(([text]) => text).join(''))
-    .join('\n')
-}
-
-/** Text of a post by block and property, as Notion keeps it. */
-export type TextByBlock = Record<string, Record<string, Decoration[]>>
 
 const skippedTypes = new Set(['code', 'equation', 'embed', 'bookmark'])
 
 // about as much as a model translates in ten seconds
 const maxPartLength = 1200
 
-/**
- * Splits what there is to read in a post, from the title down, into parts that
- * are translated side by side.
- */
-export function getTranslationParts(
-  postId: string,
-  recordMap: ExtendedRecordMap
-): TextItem[][] {
+/** Splits texts into parts that can be translated side by side. */
+export function splitTextItems(items: TextItem[]): TextItem[][] {
   const parts: TextItem[][] = []
   let length = Infinity
 
-  for (const item of getTextItems(postId, recordMap)) {
+  for (const item of items) {
     const itemLength = getLength(toMarkup(item.text))
     if (length + itemLength > maxPartLength) {
       parts.push([])
@@ -57,7 +43,8 @@ export function getTranslationParts(
   return parts
 }
 
-function getTextItems(
+/** Lists what there is to read in a post, from the title down. */
+export function getTextItems(
   blockId: string,
   recordMap: ExtendedRecordMap,
   isRoot = true
@@ -74,9 +61,13 @@ function getTextItems(
   const items = names
     .filter((name) => properties[name]?.some(([text]) => /\p{L}/u.test(text)))
     .map((name) => ({
+      key: `${blockId} ${name}`,
       blockId,
       property: name,
-      text: properties[name]
+      text: properties[name],
+      hash: createHash('sha1')
+        .update(JSON.stringify(properties[name]))
+        .digest('base64url')
     }))
 
   // pages and databases inside the post are not part of its text
@@ -91,6 +82,17 @@ function getTextItems(
           getTextItems(id, recordMap, false)
         )
       ]
+}
+
+/** What there is to read in a post under its title. */
+export function getBodyText(
+  postId: string,
+  recordMap: ExtendedRecordMap
+): string {
+  return getTextItems(postId, recordMap)
+    .filter((item) => item.blockId !== postId)
+    .map((item) => item.text.map(([text]) => text).join(''))
+    .join('\n')
 }
 
 /** Counts a Chinese character as two, since it says more than a letter. */

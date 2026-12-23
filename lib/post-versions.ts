@@ -6,18 +6,25 @@ import type * as types from './types'
 import { type BlogPost, getBlogPosts } from './get-blog-posts'
 import { getPage } from './notion'
 import {
+  applyTranslation,
+  getPostTranslation,
+  isUpToDate,
+  requestTranslations
+} from './post-translation'
+import {
   getMainLanguage,
   getOtherLanguage,
   getTextLanguage,
   type Language
 } from './text-language'
-import { isTranslationEnabled } from './translate-part'
-import { getBodyText, getTranslationParts } from './translation-parts'
+import { getBodyText } from './translation-parts'
 
 /** One language of a post. */
 export interface PostVersion {
   language: Language
   path: string
+  /** made by a machine, not by the author */
+  isMachine?: boolean
 }
 
 export interface PostWithVersions extends BlogPost {
@@ -64,19 +71,30 @@ export function findTranslation(
     })
 }
 
-function getVersions(
+/**
+ * The languages of a post. A post without a translation of its own gets one
+ * from a machine; that one may be missing or behind for a while.
+ */
+async function getVersions(
   post: BlogPost,
   recordMap: ExtendedRecordMap
-): PostVersion[] {
+): Promise<{ versions: PostVersion[]; isUpToDate: boolean }> {
   const language = getPostLanguage(post.id, recordMap)
-  const versions: PostVersion[] = [{ language, path: post.path }]
+  const other = getOtherLanguage(language)
+  const original = { language, path: post.path }
+  const translated = { language: other, path: `${post.path}/${other}` }
 
   if (findTranslation(post.id, recordMap)) {
-    const other = getOtherLanguage(language)
-    versions.push({ language: other, path: `${post.path}/${other}` })
+    return { versions: [original, translated], isUpToDate: true }
   }
 
-  return versions
+  const translation = await getPostTranslation(post.id, other)
+  return {
+    versions: translation
+      ? [original, { ...translated, isMachine: true }]
+      : [original],
+    isUpToDate: isUpToDate(post.id, recordMap, translation)
+  }
 }
 
 // looking for a translation takes a request to Notion for each post, so what
@@ -90,7 +108,8 @@ const versionsCache = new Map<
 export async function addPostVersions(
   posts: BlogPost[]
 ): Promise<PostWithVersions[]> {
-  return pMap(
+  let isWorkLeft = false
+  const postsWithVersions = await pMap(
     posts,
     async (post) => {
       const key = JSON.stringify([post.path, post.title, post.editedTime])
@@ -100,12 +119,19 @@ export async function addPostVersions(
       }
 
       try {
-        const versions = getVersions(post, await getPage(post.id))
-        versionsCache.set(post.id, {
-          key,
-          expires: Date.now() + 10 * 60 * 1000,
-          versions
-        })
+        const { versions, isUpToDate } = await getVersions(
+          post,
+          await getPage(post.id)
+        )
+        if (isUpToDate) {
+          versionsCache.set(post.id, {
+            key,
+            expires: Date.now() + 10 * 60 * 1000,
+            versions
+          })
+        } else {
+          isWorkLeft = true
+        }
         return { ...post, versions }
       } catch (err) {
         // the list matters more than the links to translations
@@ -115,6 +141,9 @@ export async function addPostVersions(
     },
     { concurrency: 4 }
   )
+
+  if (isWorkLeft) await requestTranslations()
+  return postsWithVersions
 }
 
 /**
@@ -134,7 +163,9 @@ export async function getPostVersion(
     return language ? undefined : props
   }
 
-  const versions = getVersions(post, recordMap)
+  const { versions, isUpToDate } = await getVersions(post, recordMap)
+  if (!isUpToDate) await requestTranslations()
+
   const translation = findTranslation(post.id, recordMap)
   const page = getBlockValue(recordMap.block[post.id]) as PageBlock
 
@@ -142,23 +173,25 @@ export async function getPostVersion(
     if (translation) {
       // it has an address of its own, so the post does not show a link to it
       page.content = page.content.filter((id) => id !== translation.id)
-    } else if (isTranslationEnabled()) {
-      return {
-        ...props,
-        versions,
-        language: versions[0].language,
-        translationSource: {
-          postId: post.id,
-          editedTime: post.editedTime,
-          parts: getTranslationParts(post.id, recordMap).length
-        }
-      }
     }
     return { ...props, versions, language: versions[0].language }
   }
 
-  if (!translation || versions[1].language !== language) {
+  if (versions[1]?.language !== language) {
     return undefined
+  }
+
+  if (!translation) {
+    return {
+      ...props,
+      recordMap: applyTranslation(
+        post.id,
+        recordMap,
+        await getPostTranslation(post.id, versions[1].language)
+      ),
+      versions,
+      language: versions[1].language
+    }
   }
 
   // give the translation the date and the other properties of the post
@@ -203,7 +236,8 @@ export async function getTranslationPath(
   }
 
   const postMap = await getPage(post.id)
+  const { versions } = await getVersions(post, postMap)
   return findTranslation(post.id, postMap)?.id === page.id
-    ? encodeURI(getVersions(post, postMap)[1].path)
+    ? encodeURI(versions[1].path)
     : undefined
 }

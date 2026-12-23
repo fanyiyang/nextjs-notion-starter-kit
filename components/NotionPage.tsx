@@ -19,9 +19,8 @@ import { mapImageUrl } from '@/lib/map-image-url'
 import { getCanonicalPageUrl, mapPageUrl } from '@/lib/map-page-url'
 import { hideSubtitle } from '@/lib/post-title'
 import { searchNotion } from '@/lib/search-notion'
-import { getOtherLanguage, getTextLanguage } from '@/lib/text-language'
+import { getTextLanguage } from '@/lib/text-language'
 import { useDarkMode } from '@/lib/use-dark-mode'
-import { useMachineTranslation } from '@/lib/use-machine-translation'
 import { useReveal } from '@/lib/use-reveal'
 
 import { Footer } from './Footer'
@@ -33,8 +32,7 @@ import {
   PostLanguageContext,
   PostMeta,
   PostTitleContext,
-  PostVersionsContext,
-  TranslationContext
+  PostVersionsContext
 } from './PostMeta'
 import { SiteHeader } from './SiteHeader'
 import styles from './styles.module.css'
@@ -128,21 +126,19 @@ export function NotionPage({
   error,
   pageId,
   versions,
-  language: originalLanguage,
-  translationSource
+  language: versionLanguage
 }: types.PageProps) {
   const router = useRouter()
   const lite = useSearchParam('lite')
-  const { recordMap: textRecordMap, translation } = useMachineTranslation(
-    originalRecordMap,
-    translationSource ?? null
-  )
   const { recordMap, footnotes } = React.useMemo(
     () =>
-      textRecordMap?.block
-        ? extractFootnotes(Object.keys(textRecordMap.block)[0], textRecordMap)
-        : { recordMap: textRecordMap, footnotes: null },
-    [textRecordMap]
+      originalRecordMap?.block
+        ? extractFootnotes(
+            Object.keys(originalRecordMap.block)[0],
+            originalRecordMap
+          )
+        : { recordMap: originalRecordMap, footnotes: null },
+    [originalRecordMap]
   )
 
   const components = React.useMemo<Partial<NotionComponents>>(
@@ -187,8 +183,8 @@ export function NotionPage({
   const keys = Object.keys(recordMap?.block || {})
   const block = getBlockValue(recordMap?.block?.[keys[0]])
 
-  // a machine translation comes in like a page of its own
-  const pageKey = translation?.state === 'on' ? `${pageId}-translated` : pageId
+  // a post and its machine translation are the same Notion page
+  const pageKey = `${pageId} ${versionLanguage ?? ''}`
 
   useReveal(pageKey)
 
@@ -204,11 +200,7 @@ export function NotionPage({
 
   const title = getBlockTitle(block, recordMap) || site.name
   const titleLanguage = getTextLanguage(title)
-  const language = !originalLanguage
-    ? titleLanguage
-    : translation?.state === 'on'
-      ? getOtherLanguage(originalLanguage)
-      : originalLanguage
+  const language = versionLanguage ?? titleLanguage
 
   console.log('notion page', {
     isDev: config.isDev,
@@ -273,39 +265,34 @@ export function NotionPage({
         <PostLanguageContext.Provider value={language}>
           <PostTitleContext.Provider value={title}>
             <PostVersionsContext.Provider value={versions ?? []}>
-              <TranslationContext.Provider value={translation}>
-                <FootnotesContext.Provider value={footnotes}>
-                  <NotionRenderer
-                    bodyClassName={cs(
-                      styles.notion,
-                      pageId === site.rootNotionPageId && 'index-page'
-                    )}
-                    darkMode={isDarkMode}
-                    components={components}
-                    recordMap={shownRecordMap}
-                    rootPageId={site.rootNotionPageId}
-                    rootDomain={site.domain}
-                    fullPage={!isLiteMode}
-                    previewImages={!!recordMap.preview_images}
-                    showCollectionViewDropdown={false}
-                    defaultPageIcon={config.defaultPageIcon}
-                    defaultPageCover={config.defaultPageCover}
-                    defaultPageCoverPosition={config.defaultPageCoverPosition}
-                    mapPageUrl={siteMapPageUrl}
-                    mapImageUrl={mapImageUrl}
-                    searchNotion={config.isSearchEnabled ? searchNotion : null}
-                    footer={footer}
-                    pageFooter={
-                      footnotes && (
-                        <FootnoteList
-                          footnotes={footnotes}
-                          language={language}
-                        />
-                      )
-                    }
-                  />
-                </FootnotesContext.Provider>
-              </TranslationContext.Provider>
+              <FootnotesContext.Provider value={footnotes}>
+                <NotionRenderer
+                  bodyClassName={cs(
+                    styles.notion,
+                    pageId === site.rootNotionPageId && 'index-page'
+                  )}
+                  darkMode={isDarkMode}
+                  components={components}
+                  recordMap={shownRecordMap}
+                  rootPageId={site.rootNotionPageId}
+                  rootDomain={site.domain}
+                  fullPage={!isLiteMode}
+                  previewImages={!!recordMap.preview_images}
+                  showCollectionViewDropdown={false}
+                  defaultPageIcon={config.defaultPageIcon}
+                  defaultPageCover={config.defaultPageCover}
+                  defaultPageCoverPosition={config.defaultPageCoverPosition}
+                  mapPageUrl={siteMapPageUrl}
+                  mapImageUrl={mapImageUrl}
+                  searchNotion={config.isSearchEnabled ? searchNotion : null}
+                  footer={footer}
+                  pageFooter={
+                    footnotes && (
+                      <FootnoteList footnotes={footnotes} language={language} />
+                    )
+                  }
+                />
+              </FootnotesContext.Provider>
             </PostVersionsContext.Provider>
           </PostTitleContext.Provider>
         </PostLanguageContext.Provider>

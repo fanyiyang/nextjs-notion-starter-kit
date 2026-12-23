@@ -4,7 +4,6 @@ import { type ExtendedRecordMap, type PageMap } from 'notion-types'
 
 import { type PostVersion } from './post-versions'
 import { type Language } from './text-language'
-import { type TranslationSource } from './use-machine-translation'
 
 export * from 'notion-types'
 
@@ -24,8 +23,6 @@ export interface PageProps {
   versions?: PostVersion[]
   /** the one of them that is on the page */
   language?: Language
-  /** for a post without a translation, when a machine can make one */
-  translationSource?: TranslationSource
 }
 
 export interface Params extends ParsedUrlQuery {

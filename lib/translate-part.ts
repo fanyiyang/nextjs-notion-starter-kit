@@ -1,35 +1,59 @@
+import { type Decoration } from 'notion-types'
+
 import { fromMarkup, toMarkup } from './rich-text'
 import { type Language } from './text-language'
-import { type TextByBlock, type TextItem } from './translation-parts'
+import { type TextItem } from './translation-parts'
 
 const languages: Record<Language, string> = {
   zh: 'Simplified Chinese',
   en: 'English'
 }
 
-/** Whether the site has a key to the translation service. */
-export function isTranslationEnabled(): boolean {
-  return !!process.env.DEEPSEEK_API_KEY
+/**
+ * Where DeepSeek is reached: with a key of its own if the site has one, and
+ * through Vercel's AI Gateway otherwise, which knows the site by its token.
+ */
+function getService(token?: string) {
+  const key = process.env.DEEPSEEK_API_KEY
+  return key
+    ? {
+        url: 'https://api.deepseek.com/chat/completions',
+        key,
+        options: { model: 'deepseek-flash', thinking: { type: 'disabled' } }
+      }
+    : {
+        url: 'https://ai-gateway.vercel.sh/v1/chat/completions',
+        key: token,
+        options: {
+          model: 'deepseek/deepseek-v4.1-flash-1214',
+          reasoning: { enabled: false }
+        }
+      }
 }
 
-/** Translates one part of a post with DeepSeek. */
+/** Translates one part of a post with DeepSeek, piece by piece. */
 export async function translatePart(
   items: TextItem[],
-  { title, before, to }: { title: string; before: string; to: Language }
-): Promise<TextByBlock> {
+  {
+    title,
+    before,
+    to,
+    token
+  }: { title: string; before: string; to: Language; token?: string }
+): Promise<Decoration[][]> {
   const source = Object.fromEntries(
     items.map((item, i) => [i, toMarkup(item.text)])
   )
 
-  const response = await fetch('https://api.deepseek.com/chat/completions', {
+  const { url, key, options } = getService(token)
+  const response = await fetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${process.env.DEEPSEEK_API_KEY}`
+      Authorization: `Bearer ${key}`
     },
     body: JSON.stringify({
-      model: 'deepseek-flash',
-      thinking: { type: 'disabled' },
+      ...options,
       temperature: 0.3,
       max_tokens: 8000,
       response_format: { type: 'json_object' },
@@ -41,7 +65,7 @@ export async function translatePart(
         }
       ]
     }),
-    signal: AbortSignal.timeout(50_000)
+    signal: AbortSignal.timeout(45_000)
   })
 
   if (!response.ok) {
@@ -56,18 +80,13 @@ export async function translatePart(
   }
 
   const translated = JSON.parse(choices[0].message.content)?.texts
-  const result: TextByBlock = {}
-  for (const [i, { blockId, property, text }] of items.entries()) {
+  return items.map(({ text }, i) => {
     const markup = translated?.[i]
     if (typeof markup !== 'string' || !markup.trim()) {
       throw new Error('the translation is missing a paragraph')
     }
-    result[blockId] = {
-      ...result[blockId],
-      [property]: fromMarkup(markup, text)
-    }
-  }
-  return result
+    return fromMarkup(markup, text)
+  })
 }
 
 function getInstructions(to: Language): string {
