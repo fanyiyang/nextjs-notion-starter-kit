@@ -8,19 +8,19 @@ const samplePosts: BlogPost[] = [
   {
     id: 's1',
     title: '示例文章：中文标题',
-    path: '/',
+    path: '/sample/zh',
     date: Date.UTC(2026, 11, 22)
   },
   {
     id: 's2',
     title: 'Sample post with an English title',
-    path: '/',
+    path: '/sample/en',
     date: Date.UTC(2026, 11, 22)
   },
   {
     id: 's3',
     title: '示例文章：再早一些的一篇',
-    path: '/',
+    path: '/sample/zh',
     date: Date.UTC(2026, 10, 8)
   }
 ]

@@ -46,9 +46,12 @@
 
 .footer {
   width: 100%;
-  max-width: 1100px;
+  max-width: var(--page-width);
   margin: auto auto 0;
-  padding: 8px;
+  padding: calc(3 * var(--unit)) var(--gutter) calc(4 * var(--unit));
+
+  color: var(--ink-soft);
+  font-size: 16px;
 
   display: flex;
   flex-direction: row;
@@ -57,8 +60,7 @@
 }
 
 .copyright {
-  font-size: 80%;
-  padding: 0.5em;
+  font-size: 16px;
 }
 
 .settings,
@@ -69,10 +71,10 @@
 .settings a,
 .social a {
   cursor: pointer;
-  font-size: 2em;
+  font-size: 20px;
   display: inline-flex;
-  padding: 0.25em;
-  margin-right: 1vw;
+  padding: 6px;
+  margin-right: 8px;
   transition: color 250ms ease-out;
 }
 
@@ -95,10 +97,10 @@
 }
 
 .social .paper {
-  font-size: 2em;
+  font-size: 20px;
   display: inline-flex;
-  padding: 0.25em;
-  margin-right: 1vw;
+  padding: 6px;
+  margin-right: 8px;
 }
 
 .social .paper svg {
@@ -166,7 +168,7 @@
   }
 
   .footer > div {
-    margin-top: 1em;
+    margin-top: 8px;
   }
 
   .footer .settings {

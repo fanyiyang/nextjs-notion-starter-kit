@@ -1,0 +1,16 @@
+.date {
+  /* sits close to the title above it, well clear of the text below */
+  margin: calc(-3 * var(--unit)) 0 calc(6 * var(--unit));
+
+  color: var(--ink-soft);
+  font-size: 18px;
+  line-height: 1.4;
+  animation: rise 800ms 60ms var(--ease) backwards;
+}
+
+@media only screen and (max-width: 720px) {
+  .date {
+    margin: calc(-2.5 * var(--unit)) 0 calc(5 * var(--unit));
+    font-size: 17px;
+  }
+}

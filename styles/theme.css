@@ -1,0 +1,511 @@
+/**
+ * The site's look: one set of colors, type and spacing for the homepage and
+ * every Notion page. Loaded after notion.css, so it wins over it.
+ */
+
+:root {
+  --serif: 'EB Garamond Variable', 'Songti SC', 'STSong',
+    'Noto Serif SC Variable', Georgia, serif;
+  --display: 'Cormorant Garamond', 'Songti SC', 'STSong',
+    'Noto Serif SC Variable', Georgia, serif;
+  --kaiti: 'EB Garamond Variable', 'Kaiti SC', 'STKaiti', 'KaiTi', 'Songti SC',
+    'Noto Serif SC Variable', serif;
+
+  /* widths */
+  --page-width: 1100px;
+  --text-width: 680px;
+  --gutter: 24px;
+
+  /* one vertical unit; every gap on the site is a multiple of it */
+  --unit: 8px;
+
+  --ease: cubic-bezier(0.22, 0.7, 0.25, 1);
+
+  --paper: #f4f4f2;
+  --ink: #1d1c1a;
+  --ink-soft: #6b6963;
+  --line: rgba(29, 28, 26, 0.14);
+  --accent: #3b3a6b;
+
+  --hl-yellow: #fdf08c;
+  --hl-pink: #f9c6da;
+  --hl-blue: #c3e8f5;
+  --hl-purple: #e4cdf7;
+  --hl-green: #d3eabb;
+  --hl-indigo: #c4d6f3;
+}
+
+.dark-mode {
+  --paper: #1e1e20;
+  --ink: #e7e5df;
+  --ink-soft: #a19e96;
+  --line: rgba(231, 229, 223, 0.18);
+  --accent: #bdbbf0;
+
+  --hl-yellow: #625614;
+  --hl-pink: #6d3049;
+  --hl-blue: #1f5364;
+  --hl-purple: #573271;
+  --hl-green: #3d5a26;
+  --hl-indigo: #30496f;
+}
+
+:root,
+.light-mode,
+.dark-mode {
+  --notion-font: var(--serif);
+  --bg-color: var(--paper);
+  --fg-color: var(--ink);
+}
+
+body {
+  color: var(--ink);
+  background: var(--paper);
+  font-family: var(--serif);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  transition:
+    color 300ms ease,
+    background-color 300ms ease;
+}
+
+::selection {
+  color: var(--ink);
+  background: var(--hl-yellow);
+}
+
+a:focus-visible,
+[role='button']:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+/* ---- page frame ---------------------------------------------------------- */
+
+.notion {
+  --notion-max-width: calc(var(--text-width) + 2 * var(--gutter));
+  --notion-header-height: 0px;
+
+  font-size: 20px;
+  line-height: 1.6;
+}
+
+/* Chinese characters fill their box, so they need a smaller size and more air */
+:lang(zh) .notion {
+  font-size: 18px;
+  line-height: 1.9;
+}
+
+.notion-viewport {
+  padding: 0;
+}
+
+.notion-app,
+.notion-frame,
+.notion-page-scroller {
+  background: transparent;
+}
+
+.notion-page-scroller {
+  min-height: calc(100vh - 100px);
+}
+
+.notion-page,
+.index-page.notion-page {
+  padding: calc(9 * var(--unit)) var(--gutter) calc(8 * var(--unit)) !important;
+  margin-top: 0 !important;
+  line-height: inherit;
+}
+
+.notion-full-width,
+.index-page {
+  --notion-max-width: var(--page-width);
+}
+
+.notion-title {
+  margin: 0 0 calc(5 * var(--unit));
+  text-align: left;
+  color: var(--accent);
+  font-family: var(--display);
+  font-size: 40px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+
+:lang(zh) .notion-title {
+  font-size: 34px;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+}
+
+/* emoji icons are for finding pages in Notion; the site goes without them */
+.notion-page-icon-hero.notion-page-icon-span {
+  display: none;
+}
+
+/* the page with a cover: the old homepage */
+.notion-page-cover-wrapper {
+  width: calc(100% - 2 * var(--gutter));
+  max-width: calc(var(--page-width) - 2 * var(--gutter)) !important;
+  height: 240px;
+  min-height: 0;
+  max-height: none;
+  margin-top: calc(5 * var(--unit));
+  box-shadow: none;
+}
+
+.notion-page-cover-wrapper span,
+.notion-page-cover-wrapper img {
+  height: 240px !important;
+  min-height: 0 !important;
+  max-height: none !important;
+}
+
+.notion-page-cover-wrapper,
+.notion-page-cover-wrapper span,
+.notion-page-cover-wrapper img {
+  max-width: none;
+  border-radius: 6px;
+}
+
+.notion-page-has-cover .notion-page-icon-hero.notion-page-icon-image {
+  top: -48px;
+  left: calc(2 * var(--gutter));
+  width: 96px;
+  height: 96px;
+  margin-left: 0;
+  box-shadow: 0 0 0 4px var(--paper);
+}
+
+/* ---- text ---------------------------------------------------------------- */
+
+.notion-text,
+.notion-text:first-child {
+  padding: 0;
+  margin: 0 0 calc(2.5 * var(--unit));
+  text-wrap: pretty;
+}
+
+:lang(zh) .notion-text {
+  margin-bottom: calc(3 * var(--unit));
+}
+
+.notion-blank {
+  min-height: calc(2 * var(--unit));
+  padding: 0;
+  margin: 0;
+}
+
+.notion-h1,
+.notion-h2,
+.notion-h3,
+.notion-h4 {
+  padding: 0;
+  margin: calc(6 * var(--unit)) 0 calc(2 * var(--unit));
+  font-family: var(--display);
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.notion-h1 {
+  font-size: 32px;
+}
+
+.notion-h2 {
+  font-size: 28px;
+}
+
+.notion-h3,
+.notion-h4 {
+  margin-top: calc(4 * var(--unit));
+  font-size: 23px;
+}
+
+:lang(zh) .notion-h1 {
+  font-size: 27px;
+}
+
+:lang(zh) .notion-h2 {
+  font-size: 24px;
+}
+
+:lang(zh) .notion-h3,
+:lang(zh) .notion-h4 {
+  font-size: 20px;
+}
+
+.notion-page-content-inner > .notion-h:first-child {
+  margin-top: 0;
+}
+
+/* slanted Chinese is hard to read; Kaiti is the usual stand-in for italics */
+:lang(zh) .notion em,
+:lang(zh) .notion .notion-i {
+  font-family: var(--kaiti);
+  font-style: normal;
+}
+
+.notion-quote {
+  padding: 0 0 0 calc(3 * var(--unit));
+  margin: calc(1 * var(--unit)) 0 calc(4 * var(--unit));
+  border-left: 2px solid var(--accent);
+  color: var(--ink-soft);
+  font-size: 1em;
+  font-style: normal;
+  line-height: inherit;
+}
+
+.notion-quote .notion-text:last-child {
+  margin-bottom: 0;
+}
+
+.notion-list {
+  margin: 0 0 calc(2.5 * var(--unit));
+}
+
+.notion-list li {
+  padding: calc(0.5 * var(--unit)) 0;
+}
+
+.notion-hr {
+  margin: calc(5 * var(--unit)) 0;
+  border-color: var(--line);
+}
+
+.notion-link,
+.notion-link:hover,
+.notion-link:focus {
+  color: var(--accent);
+  border-bottom: 0;
+  opacity: 1;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px
+    no-repeat;
+  transition: background-size 350ms var(--ease);
+}
+
+.notion-link:hover {
+  background-size: 0 1px;
+  background-position: 100% 100%;
+}
+
+.notion-page-link {
+  padding: 0;
+  margin: 0;
+}
+
+.notion-page-link:hover {
+  background-color: transparent;
+}
+
+.notion-page-title-text {
+  border-bottom: 0;
+  font-weight: inherit;
+}
+
+.notion-asset-wrapper {
+  margin: calc(2 * var(--unit)) 0 calc(4 * var(--unit));
+}
+
+.notion-asset-wrapper img,
+.notion-asset-wrapper iframe {
+  border-radius: 6px;
+}
+
+.notion-asset-caption {
+  padding-top: var(--unit);
+  color: var(--ink-soft);
+  font-size: 0.85em;
+  line-height: 1.5;
+}
+
+/* ---- highlighter --------------------------------------------------------- */
+
+.notion-yellow_background {
+  --hl: var(--hl-yellow);
+}
+
+.notion-pink_background {
+  --hl: var(--hl-pink);
+}
+
+.notion-blue_background,
+.notion-gray_background {
+  --hl: var(--hl-blue);
+}
+
+.notion-red_background,
+.notion-purple_background,
+.notion-orange_background {
+  --hl: var(--hl-purple);
+}
+
+.notion-teal_background {
+  --hl: var(--hl-green);
+}
+
+.notion-brown_background {
+  --hl: var(--hl-indigo);
+}
+
+.notion-red_background,
+.notion-pink_background,
+.notion-blue_background,
+.notion-purple_background,
+.notion-teal_background,
+.notion-yellow_background,
+.notion-orange_background,
+.notion-brown_background,
+.notion-gray_background {
+  padding: 0.08em 0.28em;
+  margin: 0 -0.28em;
+  border-radius: 0.55em 0.25em 0.6em 0.3em;
+  background-color: transparent !important;
+  background-image: linear-gradient(var(--hl), var(--hl)) !important;
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  background-size: 100% 100%;
+  animation: highlight 900ms 450ms var(--ease) backwards;
+}
+
+/* one stroke across neighboring runs, like plain text followed by italics;
+   Notion's bold and italics can wrap the highlight */
+span[class$='_background']:has(+ span[class$='_background']),
+span[class$='_background']:has(+ :is(em, b) > span[class$='_background']),
+:is(em, b):has(+ span[class$='_background']) > span[class$='_background'],
+:is(em, b):has(+ :is(em, b) > span[class$='_background'])
+  > span[class$='_background'] {
+  padding-right: 0;
+  margin-right: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+span[class$='_background'] + span[class$='_background'],
+span[class$='_background'] + :is(em, b) > span[class$='_background'],
+:is(em, b):has(> span[class$='_background']) + span[class$='_background'],
+:is(em, b):has(> span[class$='_background'])
+  + :is(em, b)
+  > span[class$='_background'] {
+  padding-left: 0;
+  margin-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+/* a whole paragraph or link in a highlight color */
+div[class*='_background'],
+a[class*='_background'] {
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.1em 0.5em;
+  margin: 0 0 var(--unit) -0.5em;
+}
+
+/* ---- motion -------------------------------------------------------------- */
+
+/* content fades up when a page opens, and further down as it scrolls in */
+.notion-title,
+.notion-page-cover-wrapper,
+.notion-page-icon-hero,
+.notion-page-content-inner > * {
+  animation: rise 800ms var(--ease) backwards;
+}
+
+.notion-page-content-inner > *:nth-child(1) {
+  animation-delay: 120ms;
+}
+
+.notion-page-content-inner > *:nth-child(2) {
+  animation-delay: 200ms;
+}
+
+.notion-page-content-inner > *:nth-child(3) {
+  animation-delay: 280ms;
+}
+
+/* set by lib/use-reveal.ts on blocks that have not scrolled into view yet */
+[data-reveal='waiting'] {
+  opacity: 0;
+  animation: none !important;
+}
+
+[data-reveal='waiting'] [class*='_background'] {
+  animation: none;
+  background-size: 0 100%;
+}
+
+.notion-page-content-inner > [data-reveal='shown'] {
+  animation-delay: 0ms;
+}
+
+/* the page being left dims while the next one loads */
+.notion-page,
+.notion-page-cover-wrapper,
+.page-main {
+  transition: opacity 200ms ease;
+}
+
+.is-leaving .notion-page,
+.is-leaving .notion-page-cover-wrapper,
+.is-leaving .page-main {
+  opacity: 0.35;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes highlight {
+  from {
+    background-size: 0 100%;
+  }
+}
+
+/* ---- phones -------------------------------------------------------------- */
+
+@media only screen and (max-width: 720px) {
+  .notion {
+    font-size: 19px;
+  }
+
+  :lang(zh) .notion {
+    font-size: 17px;
+    line-height: 1.85;
+  }
+
+  .notion-page,
+  .index-page.notion-page {
+    padding-top: calc(6 * var(--unit)) !important;
+  }
+
+  .notion-title {
+    margin-bottom: calc(4 * var(--unit));
+    font-size: 33px;
+  }
+
+  :lang(zh) .notion-title {
+    font-size: 28px;
+  }
+
+  .notion-page-cover-wrapper,
+  .notion-page-cover-wrapper span,
+  .notion-page-cover-wrapper img {
+    height: 170px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

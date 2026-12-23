@@ -1,3 +1,9 @@
+// fonts: Latin text, titles, and Chinese where the system has no Songti
+import '@fontsource-variable/eb-garamond/index.css'
+import '@fontsource-variable/eb-garamond/wght-italic.css'
+import '@fontsource/cormorant-garamond/500.css'
+import '@fontsource/cormorant-garamond/600.css'
+import '@fontsource-variable/noto-serif-sc/index.css'
 // used for rendering equations (optional)
 import 'katex/dist/katex.min.css'
 // used for code syntax highlighting (optional)
@@ -12,6 +18,8 @@ import 'styles/global.css'
 import 'styles/notion.css'
 // global style overrides for prism theme (optional)
 import 'styles/prism-theme.css'
+// the site's own colors, type, spacing and motion; keep this last
+import 'styles/theme.css'
 
 import type { AppProps } from 'next/app'
 import * as Fathom from 'fathom-client'
@@ -58,6 +66,25 @@ export default function App({ Component, pageProps }: AppProps) {
 
     return () => {
       router.events.off('routeChangeComplete', onRouteChangeComplete)
+    }
+  }, [router.events])
+
+  // dim the page being left until the next one is ready
+  React.useEffect(() => {
+    const setLeaving = (isLeaving: boolean) =>
+      document.documentElement.classList.toggle('is-leaving', isLeaving)
+    const onStart = (_url: string, { shallow }: { shallow: boolean }) =>
+      setLeaving(!shallow)
+    const onEnd = () => setLeaving(false)
+
+    router.events.on('routeChangeStart', onStart)
+    router.events.on('routeChangeComplete', onEnd)
+    router.events.on('routeChangeError', onEnd)
+
+    return () => {
+      router.events.off('routeChangeStart', onStart)
+      router.events.off('routeChangeComplete', onEnd)
+      router.events.off('routeChangeError', onEnd)
     }
   }, [router.events])
 
