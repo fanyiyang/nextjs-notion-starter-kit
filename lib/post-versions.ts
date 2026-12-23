@@ -6,6 +6,8 @@ import type * as types from './types'
 import { type BlogPost, getBlogPosts } from './get-blog-posts'
 import { getPage } from './notion'
 import { getTextLanguage, type Language } from './text-language'
+import { isTranslationEnabled } from './translate-part'
+import { getTranslationParts } from './translation-parts'
 
 /** One language of a post. */
 export interface PostVersion {
@@ -121,6 +123,16 @@ export async function getPostVersion(
     if (translation) {
       // it has an address of its own, so the post does not show a link to it
       page.content = page.content.filter((id) => id !== translation.id)
+    } else if (isTranslationEnabled()) {
+      return {
+        ...props,
+        versions,
+        translationSource: {
+          postId: post.id,
+          editedTime: post.editedTime,
+          parts: getTranslationParts(post.id, recordMap).length
+        }
+      }
     }
     return { ...props, versions }
   }

@@ -19,13 +19,14 @@ import { getCanonicalPageUrl, mapPageUrl } from '@/lib/map-page-url'
 import { searchNotion } from '@/lib/search-notion'
 import { getTextLanguage } from '@/lib/text-language'
 import { useDarkMode } from '@/lib/use-dark-mode'
+import { useMachineTranslation } from '@/lib/use-machine-translation'
 import { useReveal } from '@/lib/use-reveal'
 
 import { Footer } from './Footer'
 import { Loading } from './Loading'
 import { Page404 } from './Page404'
 import { PageHead } from './PageHead'
-import { PostMeta, PostVersionsContext } from './PostMeta'
+import { PostMeta, PostVersionsContext, TranslationContext } from './PostMeta'
 import { SiteHeader } from './SiteHeader'
 import styles from './styles.module.css'
 
@@ -114,13 +115,18 @@ function Tweet({ id }: { id: string }) {
 
 export function NotionPage({
   site,
-  recordMap,
+  recordMap: originalRecordMap,
   error,
   pageId,
-  versions
+  versions,
+  translationSource
 }: types.PageProps) {
   const router = useRouter()
   const lite = useSearchParam('lite')
+  const { recordMap, translation } = useMachineTranslation(
+    originalRecordMap,
+    translationSource ?? null
+  )
 
   const components = React.useMemo<Partial<NotionComponents>>(
     () => ({
@@ -153,7 +159,10 @@ export function NotionPage({
   const keys = Object.keys(recordMap?.block || {})
   const block = getBlockValue(recordMap?.block?.[keys[0]])
 
-  useReveal(pageId)
+  // a machine translation comes in like a page of its own
+  const pageKey = translation?.state === 'on' ? `${pageId}-translated` : pageId
+
+  useReveal(pageKey)
 
   const footer = React.useMemo(() => <Footer />, [])
 
@@ -224,29 +233,31 @@ export function NotionPage({
       {isLiteMode && <BodyClassName className='notion-lite' />}
       {isDarkMode && <BodyClassName className='dark-mode' />}
 
-      <div key={pageId} lang={getTextLanguage(title)}>
+      <div key={pageKey} lang={getTextLanguage(title)}>
         <PostVersionsContext.Provider value={versions ?? []}>
-          <NotionRenderer
-            bodyClassName={cs(
-              styles.notion,
-              pageId === site.rootNotionPageId && 'index-page'
-            )}
-            darkMode={isDarkMode}
-            components={components}
-            recordMap={recordMap}
-            rootPageId={site.rootNotionPageId}
-            rootDomain={site.domain}
-            fullPage={!isLiteMode}
-            previewImages={!!recordMap.preview_images}
-            showCollectionViewDropdown={false}
-            defaultPageIcon={config.defaultPageIcon}
-            defaultPageCover={config.defaultPageCover}
-            defaultPageCoverPosition={config.defaultPageCoverPosition}
-            mapPageUrl={siteMapPageUrl}
-            mapImageUrl={mapImageUrl}
-            searchNotion={config.isSearchEnabled ? searchNotion : null}
-            footer={footer}
-          />
+          <TranslationContext.Provider value={translation}>
+            <NotionRenderer
+              bodyClassName={cs(
+                styles.notion,
+                pageId === site.rootNotionPageId && 'index-page'
+              )}
+              darkMode={isDarkMode}
+              components={components}
+              recordMap={recordMap}
+              rootPageId={site.rootNotionPageId}
+              rootDomain={site.domain}
+              fullPage={!isLiteMode}
+              previewImages={!!recordMap.preview_images}
+              showCollectionViewDropdown={false}
+              defaultPageIcon={config.defaultPageIcon}
+              defaultPageCover={config.defaultPageCover}
+              defaultPageCoverPosition={config.defaultPageCoverPosition}
+              mapPageUrl={siteMapPageUrl}
+              mapImageUrl={mapImageUrl}
+              searchNotion={config.isSearchEnabled ? searchNotion : null}
+              footer={footer}
+            />
+          </TranslationContext.Provider>
         </PostVersionsContext.Provider>
       </div>
     </>

@@ -1,3 +1,4 @@
+import cs from 'classnames'
 import Link from 'next/link'
 import { type PageBlock } from 'notion-types'
 import { getBlockTitle } from 'notion-utils'
@@ -7,12 +8,21 @@ import { useNotionContext } from 'react-notion-x'
 import { formatPostDate } from '@/lib/format-post-date'
 import { getPostDate } from '@/lib/post-date'
 import { type PostVersion } from '@/lib/post-versions'
-import { getTextLanguage, languageNames } from '@/lib/text-language'
+import {
+  getTextLanguage,
+  type Language,
+  languageNames
+} from '@/lib/text-language'
+import { type MachineTranslation } from '@/lib/use-machine-translation'
 
 import styles from './PostMeta.module.css'
 
 /** The languages that the post on the page can be read in. */
 export const PostVersionsContext = React.createContext<PostVersion[]>([])
+
+/** The machine translation of the post on the page, if it can have one. */
+export const TranslationContext =
+  React.createContext<MachineTranslation | null>(null)
 
 /**
  * The line under a post's title, in place of its table of properties: the date,
@@ -41,6 +51,53 @@ export function PostMeta({ block }: { block: PageBlock }) {
           {languageNames[version.language]}
         </Link>
       ))}
+
+      <TranslateButton language={language} />
     </div>
+  )
+}
+
+const translateLabels = {
+  zh: {
+    off: 'Translate to English',
+    loading: 'Translating…',
+    failed: 'Translation failed, try again',
+    on: '看英文原文',
+    note: '机器翻译'
+  },
+  en: {
+    off: '翻译成中文',
+    loading: '翻译中…',
+    failed: '翻译没成功，再试一次',
+    on: 'Read the Chinese original',
+    note: 'Machine translation'
+  }
+}
+
+/** `language` is that of the text on the page, translated or not. */
+function TranslateButton({ language }: { language: Language }) {
+  const translation = React.useContext(TranslationContext)
+  if (!translation) {
+    return null
+  }
+
+  const { state, toggle } = translation
+  const labels = translateLabels[language]
+  const other = language === 'zh' ? 'en' : 'zh'
+
+  return (
+    <>
+      {state === 'on' && <span>{labels.note}</span>}
+      <button
+        type='button'
+        className={cs(styles.language, state === 'loading' && styles.loading)}
+        // the button speaks to those who can't read the page as it is
+        lang={state === 'on' ? language : other}
+        aria-busy={state === 'loading'}
+        onClick={toggle}
+      >
+        {labels[state]}
+      </button>
+    </>
   )
 }

@@ -3,6 +3,7 @@ import { type ParsedUrlQuery } from 'node:querystring'
 import { type ExtendedRecordMap, type PageMap } from 'notion-types'
 
 import { type PostVersion } from './post-versions'
+import { type TranslationSource } from './use-machine-translation'
 
 export * from 'notion-types'
 
@@ -20,6 +21,8 @@ export interface PageProps {
   error?: PageError
   /** for a blog post: the languages it can be read in */
   versions?: PostVersion[]
+  /** for a post without a translation, when a machine can make one */
+  translationSource?: TranslationSource
 }
 
 export interface Params extends ParsedUrlQuery {
