@@ -56,21 +56,11 @@
   animation-delay: 450ms;
 }
 
-.meta {
-  display: flex;
-  gap: calc(2 * var(--unit));
+.date {
+  display: block;
   font-size: 17px;
   line-height: 22px;
   letter-spacing: 0.02em;
-}
-
-.language {
-  color: var(--ink-soft);
-  transition: color 250ms ease;
-}
-
-.language:hover {
-  color: var(--accent);
 }
 
 .title {
