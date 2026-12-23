@@ -54,6 +54,7 @@ export function findTranslation(
   recordMap: ExtendedRecordMap
 ): PageBlock | undefined {
   const post = getBlockValue(recordMap.block[postId])
+  if (process.env.VERCEL_ENV === 'preview') return undefined
   const postTitle = getBlockTitle(post, recordMap)
   const language = getPostLanguage(postId, recordMap)
 
