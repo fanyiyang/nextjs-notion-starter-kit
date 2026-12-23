@@ -23,6 +23,7 @@
 }
 
 .list li {
+  scroll-margin-top: 30vh;
   padding: calc(0.5 * var(--unit)) 0 calc(0.5 * var(--unit)) 0.2em;
   overflow-wrap: anywhere;
 }
@@ -56,6 +57,7 @@
   font-variant-numeric: lining-nums;
   line-height: 0;
   vertical-align: 0.5em;
+  scroll-margin-top: 30vh; /* keep some text above it after "back to the text" */
 }
 
 /* a comfortable target for a finger, without moving the lines apart */
