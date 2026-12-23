@@ -1,6 +1,5 @@
 import { type ExtendedRecordMap, type PageBlock } from 'notion-types'
 import { getBlockTitle, getBlockValue, uuidToId } from 'notion-utils'
-import pMap from 'p-map'
 
 import type * as types from './types'
 import { type BlogPost, getBlogPosts } from './get-blog-posts'
@@ -18,11 +17,6 @@ import { getBodyText, getTranslationParts } from './translation-parts'
 export interface PostVersion {
   language: Language
   path: string
-}
-
-export interface PostWithVersions extends BlogPost {
-  /** the post as it was written first, then its translation if it has one */
-  versions: PostVersion[]
 }
 
 /** What a post is written in, whatever the language of its title. */
@@ -77,44 +71,6 @@ function getVersions(
   }
 
   return versions
-}
-
-// looking for a translation takes a request to Notion for each post, so what
-// was found is kept until the post is edited, or for ten minutes
-const versionsCache = new Map<
-  string,
-  { key: string; expires: number; versions: PostVersion[] }
->()
-
-/** Adds to each post the languages it can be read in. */
-export async function addPostVersions(
-  posts: BlogPost[]
-): Promise<PostWithVersions[]> {
-  return pMap(
-    posts,
-    async (post) => {
-      const key = JSON.stringify([post.path, post.title, post.editedTime])
-      const cached = versionsCache.get(post.id)
-      if (cached?.key === key && cached.expires > Date.now()) {
-        return { ...post, versions: cached.versions }
-      }
-
-      try {
-        const versions = getVersions(post, await getPage(post.id))
-        versionsCache.set(post.id, {
-          key,
-          expires: Date.now() + 10 * 60 * 1000,
-          versions
-        })
-        return { ...post, versions }
-      } catch (err) {
-        // the list matters more than the links to translations
-        console.warn('error looking for a translation', post.id, err.message)
-        return { ...post, versions: cached?.versions ?? [] }
-      }
-    },
-    { concurrency: 4 }
-  )
 }
 
 /**
