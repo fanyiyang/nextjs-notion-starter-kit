@@ -17,6 +17,7 @@ import { extractFootnotes } from '@/lib/footnotes'
 import { getPageFavicon } from '@/lib/get-page-favicon'
 import { mapImageUrl } from '@/lib/map-image-url'
 import { getCanonicalPageUrl, mapPageUrl } from '@/lib/map-page-url'
+import { hideSubtitle } from '@/lib/post-title'
 import { searchNotion } from '@/lib/search-notion'
 import { getTextLanguage } from '@/lib/text-language'
 import { useDarkMode } from '@/lib/use-dark-mode'
@@ -28,7 +29,12 @@ import { FootnoteList, FootnotesContext, NotionLink } from './Footnotes'
 import { Loading } from './Loading'
 import { Page404 } from './Page404'
 import { PageHead } from './PageHead'
-import { PostMeta, PostVersionsContext, TranslationContext } from './PostMeta'
+import {
+  PostMeta,
+  PostTitleContext,
+  PostVersionsContext,
+  TranslationContext
+} from './PostMeta'
 import { SiteHeader } from './SiteHeader'
 import styles from './styles.module.css'
 
@@ -158,6 +164,16 @@ export function NotionPage({
 
   const { isDarkMode } = useDarkMode()
 
+  // the subtitle has a line of its own, in PostMeta
+  const isPost = !!versions?.length
+  const shownRecordMap = React.useMemo(
+    () =>
+      isPost && recordMap?.block
+        ? hideSubtitle(Object.keys(recordMap.block)[0]!, recordMap)
+        : recordMap,
+    [isPost, recordMap]
+  )
+
   const siteMapPageUrl = React.useMemo(() => {
     const params: any = {}
     if (lite) params.lite = lite
@@ -244,41 +260,43 @@ export function NotionPage({
       {isDarkMode && <BodyClassName className='dark-mode' />}
 
       <div key={pageKey} lang={getTextLanguage(title)}>
-        <PostVersionsContext.Provider value={versions ?? []}>
-          <TranslationContext.Provider value={translation}>
-            <FootnotesContext.Provider value={footnotes}>
-              <NotionRenderer
-                bodyClassName={cs(
-                  styles.notion,
-                  pageId === site.rootNotionPageId && 'index-page'
-                )}
-                darkMode={isDarkMode}
-                components={components}
-                recordMap={recordMap}
-                rootPageId={site.rootNotionPageId}
-                rootDomain={site.domain}
-                fullPage={!isLiteMode}
-                previewImages={!!recordMap.preview_images}
-                showCollectionViewDropdown={false}
-                defaultPageIcon={config.defaultPageIcon}
-                defaultPageCover={config.defaultPageCover}
-                defaultPageCoverPosition={config.defaultPageCoverPosition}
-                mapPageUrl={siteMapPageUrl}
-                mapImageUrl={mapImageUrl}
-                searchNotion={config.isSearchEnabled ? searchNotion : null}
-                footer={footer}
-                pageFooter={
-                  footnotes && (
-                    <FootnoteList
-                      footnotes={footnotes}
-                      language={getTextLanguage(title)}
-                    />
-                  )
-                }
-              />
-            </FootnotesContext.Provider>
-          </TranslationContext.Provider>
-        </PostVersionsContext.Provider>
+        <PostTitleContext.Provider value={title}>
+          <PostVersionsContext.Provider value={versions ?? []}>
+            <TranslationContext.Provider value={translation}>
+              <FootnotesContext.Provider value={footnotes}>
+                <NotionRenderer
+                  bodyClassName={cs(
+                    styles.notion,
+                    pageId === site.rootNotionPageId && 'index-page'
+                  )}
+                  darkMode={isDarkMode}
+                  components={components}
+                  recordMap={shownRecordMap}
+                  rootPageId={site.rootNotionPageId}
+                  rootDomain={site.domain}
+                  fullPage={!isLiteMode}
+                  previewImages={!!recordMap.preview_images}
+                  showCollectionViewDropdown={false}
+                  defaultPageIcon={config.defaultPageIcon}
+                  defaultPageCover={config.defaultPageCover}
+                  defaultPageCoverPosition={config.defaultPageCoverPosition}
+                  mapPageUrl={siteMapPageUrl}
+                  mapImageUrl={mapImageUrl}
+                  searchNotion={config.isSearchEnabled ? searchNotion : null}
+                  footer={footer}
+                  pageFooter={
+                    footnotes && (
+                      <FootnoteList
+                        footnotes={footnotes}
+                        language={getTextLanguage(title)}
+                      />
+                    )
+                  }
+                />
+              </FootnotesContext.Provider>
+            </TranslationContext.Provider>
+          </PostVersionsContext.Provider>
+        </PostTitleContext.Provider>
       </div>
     </>
   )

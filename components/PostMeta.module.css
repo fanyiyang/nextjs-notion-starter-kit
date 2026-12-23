@@ -1,3 +1,20 @@
+.subtitle {
+  /* reads as one with the title above it */
+  margin: calc(-4 * var(--unit)) 0 calc(4.5 * var(--unit));
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 25px;
+  font-weight: 400;
+  line-height: 1.35;
+  text-wrap: balance;
+  animation: rise 800ms 30ms var(--ease) backwards;
+}
+
+.subtitle:lang(zh) {
+  font-size: 21px;
+  line-height: 1.5;
+}
+
 .meta {
   display: flex;
   flex-wrap: wrap;
@@ -40,6 +57,15 @@
 }
 
 @media only screen and (max-width: 720px) {
+  .subtitle {
+    margin: calc(-3.25 * var(--unit)) 0 calc(3.75 * var(--unit));
+    font-size: 22px;
+  }
+
+  .subtitle:lang(zh) {
+    font-size: 19px;
+  }
+
   .meta {
     margin: calc(-2.5 * var(--unit)) 0 calc(5 * var(--unit));
     font-size: 17px;
