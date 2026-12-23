@@ -41,14 +41,22 @@
   font-size: 18px;
 }
 
+.navLink,
+.title a {
+  /* an underline that grows from the left on hover */
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px
+    no-repeat;
+  transition: background-size 300ms ease-out;
+}
+
 .navLink {
   padding-bottom: 2px;
-  border-bottom: 1px solid transparent;
 }
 
 .navLink:hover,
-.active {
-  border-bottom-color: currentColor;
+.active,
+.title a:hover {
+  background-size: 100% 1px;
 }
 
 .posts {
@@ -61,6 +69,46 @@
 
 .post {
   margin-bottom: 36px;
+  animation: rise 600ms ease-out both;
+}
+
+/* posts fade in one after another; from the sixth on they arrive together */
+.post:nth-child(2) {
+  animation-delay: 80ms;
+}
+
+.post:nth-child(3) {
+  animation-delay: 160ms;
+}
+
+.post:nth-child(4) {
+  animation-delay: 240ms;
+}
+
+.post:nth-child(5) {
+  animation-delay: 320ms;
+}
+
+.post:nth-child(n + 6) {
+  animation-delay: 400ms;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .post {
+    animation: none;
+  }
+
+  .navLink,
+  .title a {
+    transition: none;
+  }
 }
 
 .date {
@@ -75,12 +123,6 @@
   font-weight: 400;
   line-height: 1.35;
   color: var(--blog-link);
-}
-
-.title a:hover {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
 }
 
 @media only screen and (max-width: 566px) {
