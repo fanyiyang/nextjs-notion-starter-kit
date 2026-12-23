@@ -1,5 +1,5 @@
-import { type ExtendedRecordMap } from 'notion-types'
-import { getBlockIcon, getBlockValue, isUrl } from 'notion-utils'
+import { type Block, type ExtendedRecordMap } from 'notion-types'
+import { getBlockIcon, getBlockValue, isUrl, parsePageId } from 'notion-utils'
 
 import { homepagePhotoPageId, rootNotionPageId } from './config'
 import { mapImageUrl } from './map-image-url'
@@ -23,9 +23,7 @@ export async function getHomepagePhoto(): Promise<HomepagePhoto | null> {
 
   try {
     const recordMap = await getPage(homepagePhotoPageId)
-    const blocks = Object.values(recordMap.block)
-      .map((entry) => getBlockValue(entry))
-      .filter((block) => block && block.alive !== false)
+    const blocks = getBlocksInOrder(homepagePhotoPageId, recordMap)
 
     const checkbox = blocks.find((block) => block.type === 'to_do')
     if (checkbox && checkbox.properties?.checked?.[0]?.[0] !== 'Yes') {
@@ -53,6 +51,21 @@ export async function getHomepagePhoto(): Promise<HomepagePhoto | null> {
     console.warn('error loading the homepage photo', err.message)
     return null
   }
+}
+
+/** Everything on a page from top to bottom, columns and toggles included. */
+function getBlocksInOrder(id: string, recordMap: ExtendedRecordMap): Block[] {
+  const block = getBlockValue(
+    recordMap.block[id] ?? recordMap.block[parsePageId(id, { uuid: true })]
+  )
+  return block && block.alive !== false
+    ? [
+        block,
+        ...(block.content ?? []).flatMap((childId) =>
+          getBlocksInOrder(childId, recordMap)
+        )
+      ]
+    : []
 }
 
 function getRootPageIcon(recordMap: ExtendedRecordMap): HomepagePhoto | null {
