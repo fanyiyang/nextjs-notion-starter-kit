@@ -159,6 +159,7 @@ a:focus-visible,
 
 .notion-page-cover-wrapper span,
 .notion-page-cover-wrapper img {
+  max-width: none !important;
   height: 240px !important;
   min-height: 0 !important;
   max-height: none !important;
@@ -167,7 +168,6 @@ a:focus-visible,
 .notion-page-cover-wrapper,
 .notion-page-cover-wrapper span,
 .notion-page-cover-wrapper img {
-  max-width: none;
   border-radius: 6px;
 }
 
