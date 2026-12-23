@@ -22,6 +22,7 @@ import 'styles/prism-theme.css'
 import 'styles/theme.css'
 
 import type { AppProps } from 'next/app'
+import { Analytics } from '@vercel/analytics/next'
 import * as Fathom from 'fathom-client'
 import { useRouter } from 'next/router'
 import posthog from 'posthog-js'
@@ -88,5 +89,11 @@ export default function App({ Component, pageProps }: AppProps) {
     }
   }, [router.events])
 
-  return <Component {...pageProps} />
+  return (
+    <>
+      <Component {...pageProps} />
+      {/* counts visits, for the Analytics tab of the project on Vercel */}
+      <Analytics />
+    </>
+  )
 }
