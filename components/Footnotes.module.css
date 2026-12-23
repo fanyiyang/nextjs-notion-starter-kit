@@ -1,0 +1,118 @@
+.footnotes {
+  width: 100%;
+  margin-top: calc(7 * var(--unit));
+  padding-top: calc(3 * var(--unit));
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 0.85em;
+  line-height: 1.6;
+}
+
+.heading {
+  margin: 0 0 calc(1.5 * var(--unit));
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 1.25em;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.list {
+  margin: 0;
+  padding-left: 1.6em;
+}
+
+.list li {
+  padding: calc(0.5 * var(--unit)) 0 calc(0.5 * var(--unit)) 0.2em;
+  overflow-wrap: anywhere;
+}
+
+/* the note that was jumped to */
+.list li:target {
+  color: var(--ink);
+}
+
+.list li::marker {
+  color: var(--accent);
+  font-variant-numeric: lining-nums;
+}
+
+.back {
+  margin-left: 0.4em;
+  color: var(--accent);
+  font-family: var(--serif);
+}
+
+.reference {
+  position: relative;
+  white-space: nowrap;
+}
+
+.number {
+  padding: 0 0.15em;
+  color: var(--accent);
+  font-size: 0.68em;
+  font-style: normal;
+  font-variant-numeric: lining-nums;
+  line-height: 0;
+  vertical-align: 0.5em;
+}
+
+/* a comfortable target for a finger, without moving the lines apart */
+.number::after {
+  content: '';
+  position: absolute;
+  inset: -0.5em -0.3em;
+}
+
+.number:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.preview {
+  display: none;
+}
+
+@media (hover: hover) and (min-width: 721px) {
+  .preview {
+    position: absolute;
+    bottom: calc(100% + 0.4em);
+    left: 50%;
+    z-index: 10;
+
+    display: block;
+    width: max-content;
+    max-width: 320px;
+    padding: calc(1.25 * var(--unit)) calc(1.75 * var(--unit));
+
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+
+    font-size: 15px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: 1.5;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+
+    visibility: hidden;
+    opacity: 0;
+    transform: translate(-50%, 4px);
+    transition:
+      opacity 180ms ease,
+      transform 180ms var(--ease),
+      visibility 0s 180ms;
+  }
+
+  .reference:hover .preview {
+    visibility: visible;
+    opacity: 1;
+    transform: translate(-50%, 0);
+    transition-delay: 120ms, 120ms, 120ms;
+  }
+}

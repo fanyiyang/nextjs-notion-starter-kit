@@ -13,6 +13,7 @@ import { useSearchParam } from 'react-use'
 
 import type * as types from '@/lib/types'
 import * as config from '@/lib/config'
+import { extractFootnotes } from '@/lib/footnotes'
 import { getPageFavicon } from '@/lib/get-page-favicon'
 import { mapImageUrl } from '@/lib/map-image-url'
 import { getCanonicalPageUrl, mapPageUrl } from '@/lib/map-page-url'
@@ -23,6 +24,7 @@ import { useMachineTranslation } from '@/lib/use-machine-translation'
 import { useReveal } from '@/lib/use-reveal'
 
 import { Footer } from './Footer'
+import { FootnoteList, FootnotesContext, NotionLink } from './Footnotes'
 import { Loading } from './Loading'
 import { Page404 } from './Page404'
 import { PageHead } from './PageHead'
@@ -123,9 +125,16 @@ export function NotionPage({
 }: types.PageProps) {
   const router = useRouter()
   const lite = useSearchParam('lite')
-  const { recordMap, translation } = useMachineTranslation(
+  const { recordMap: textRecordMap, translation } = useMachineTranslation(
     originalRecordMap,
     translationSource ?? null
+  )
+  const { recordMap, footnotes } = React.useMemo(
+    () =>
+      textRecordMap?.block
+        ? extractFootnotes(Object.keys(textRecordMap.block)[0], textRecordMap)
+        : { recordMap: textRecordMap, footnotes: null },
+    [textRecordMap]
   )
 
   const components = React.useMemo<Partial<NotionComponents>>(
@@ -138,6 +147,7 @@ export function NotionPage({
       Pdf,
       Modal,
       Tweet,
+      Link: NotionLink,
       Header: SiteHeader
     }),
     []
@@ -236,27 +246,37 @@ export function NotionPage({
       <div key={pageKey} lang={getTextLanguage(title)}>
         <PostVersionsContext.Provider value={versions ?? []}>
           <TranslationContext.Provider value={translation}>
-            <NotionRenderer
-              bodyClassName={cs(
-                styles.notion,
-                pageId === site.rootNotionPageId && 'index-page'
-              )}
-              darkMode={isDarkMode}
-              components={components}
-              recordMap={recordMap}
-              rootPageId={site.rootNotionPageId}
-              rootDomain={site.domain}
-              fullPage={!isLiteMode}
-              previewImages={!!recordMap.preview_images}
-              showCollectionViewDropdown={false}
-              defaultPageIcon={config.defaultPageIcon}
-              defaultPageCover={config.defaultPageCover}
-              defaultPageCoverPosition={config.defaultPageCoverPosition}
-              mapPageUrl={siteMapPageUrl}
-              mapImageUrl={mapImageUrl}
-              searchNotion={config.isSearchEnabled ? searchNotion : null}
-              footer={footer}
-            />
+            <FootnotesContext.Provider value={footnotes}>
+              <NotionRenderer
+                bodyClassName={cs(
+                  styles.notion,
+                  pageId === site.rootNotionPageId && 'index-page'
+                )}
+                darkMode={isDarkMode}
+                components={components}
+                recordMap={recordMap}
+                rootPageId={site.rootNotionPageId}
+                rootDomain={site.domain}
+                fullPage={!isLiteMode}
+                previewImages={!!recordMap.preview_images}
+                showCollectionViewDropdown={false}
+                defaultPageIcon={config.defaultPageIcon}
+                defaultPageCover={config.defaultPageCover}
+                defaultPageCoverPosition={config.defaultPageCoverPosition}
+                mapPageUrl={siteMapPageUrl}
+                mapImageUrl={mapImageUrl}
+                searchNotion={config.isSearchEnabled ? searchNotion : null}
+                footer={footer}
+                pageFooter={
+                  footnotes && (
+                    <FootnoteList
+                      footnotes={footnotes}
+                      language={getTextLanguage(title)}
+                    />
+                  )
+                }
+              />
+            </FootnotesContext.Provider>
           </TranslationContext.Provider>
         </PostVersionsContext.Provider>
       </div>
