@@ -32,9 +32,11 @@ export function PostMeta({ block }: { block: PageBlock }) {
   const { recordMap } = useNotionContext()
   const { day } = getPostDate(block, recordMap)
   const language = getTextLanguage(getBlockTitle(block, recordMap))
-  const others = React.useContext(PostVersionsContext).filter(
-    (version) => version.language !== language
-  )
+  const versions = React.useContext(PostVersionsContext)
+  const others =
+    versions.length > 1
+      ? versions.filter((version) => version.language !== language)
+      : []
 
   return (
     <div className={styles.meta}>
