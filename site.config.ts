@@ -60,7 +60,7 @@ export default siteConfig({
   pageUrlOverrides: null,
 
   // the Notion database that the homepage lists posts from, newest first
-  blogDatabaseId: null,
+  blogDatabaseId: '43fdb8a02d4c81e9ba28f0683a9ad717',
 
   // links in the header of the homepage and of every Notion page
   navigationStyle: 'custom',
