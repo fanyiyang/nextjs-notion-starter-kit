@@ -53,6 +53,17 @@
   gap: 0.5rem;
 }
 
+/* leave room for the navigation links on phones: keep only the site icon */
+@media only screen and (max-width: 520px) {
+  .notion-nav-header > .breadcrumbs:first-child .title {
+    display: none;
+  }
+
+  .notion-nav-header-rhs {
+    gap: 0;
+  }
+}
+
 .notion-gallery-grid {
   grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
   grid-gap: 6vmin;
