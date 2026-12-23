@@ -29,6 +29,10 @@ if (!rootNotionPageId) {
 export const rootNotionSpaceId: string | null =
   parsePageId(getSiteConfig('rootNotionSpaceId', null), { uuid: true }) ?? null
 
+// the Notion database that the homepage lists posts from (optional)
+export const blogDatabaseId: string | null =
+  parsePageId(getSiteConfig('blogDatabaseId', null), { uuid: false }) ?? null
+
 export const pageUrlOverrides = cleanPageUrlMap(
   getSiteConfig('pageUrlOverrides', {}) || {},
   { label: 'pageUrlOverrides' }

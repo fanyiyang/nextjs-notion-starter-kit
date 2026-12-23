@@ -56,18 +56,15 @@ export default siteConfig({
   // }
   pageUrlOverrides: null,
 
-  // whether to use the default notion navigation style or a custom one with links to
-  // important pages. To use `navigationLinks`, set `navigationStyle` to `custom`.
-  navigationStyle: 'default'
-  // navigationStyle: 'custom',
-  // navigationLinks: [
-  //   {
-  //     title: 'About',
-  //     pageId: 'f1199d37579b41cbabfc0b5174f4256a'
-  //   },
-  //   {
-  //     title: 'Contact',
-  //     pageId: '6a29ebcb935a4f0689fe661ab5f3b8d1'
-  //   }
-  // ]
+  // the Notion database that the homepage lists posts from, newest first
+  blogDatabaseId: null,
+
+  // links in the header of the homepage and of every Notion page
+  navigationStyle: 'custom',
+  navigationLinks: [
+    { title: 'Blog', url: '/' },
+    { title: 'Travel', url: 'https://fanyiyang.github.io/travel-map/' },
+    { title: 'Photos', url: '/photos' },
+    { title: '更多', url: '/more' }
+  ]
 })

@@ -259,9 +259,10 @@
   margin: 0 -0.5rem 0 -0.25rem;
   border-radius: 0.5rem;
   border-bottom-left-radius: 0.125rem;
+  -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 
-  background-color: none;
+  background-color: transparent;
 
   /* light yellow */
   background-image: linear-gradient(
@@ -331,20 +332,68 @@
   );
 }
 
-/* disable highlighting in dark mode */
-.dark-mode .notion-red_background,
+/* highlighter colors that keep light text readable in dark mode */
+.dark-mode .notion-yellow_background {
+  background-image: linear-gradient(
+    119deg,
+    transparent,
+    rgba(255, 236, 92, 0.32) 10.5%,
+    rgba(255, 236, 92, 0.32) 85.29%,
+    transparent
+  );
+}
+
 .dark-mode .notion-pink_background,
+.dark-mode .notion-purple_background {
+  background-image: linear-gradient(
+    119deg,
+    transparent,
+    rgba(245, 120, 170, 0.32) 10.5%,
+    rgba(245, 120, 170, 0.32) 85.29%,
+    transparent
+  );
+}
+
 .dark-mode .notion-blue_background,
-.dark-mode .notion-purple_background,
-.dark-mode .notion-teal_background,
-.dark-mode .notion-yellow_background,
-.dark-mode .notion-orange_background,
-.dark-mode .notion-brown_background,
 .dark-mode .notion-gray_background {
-  padding: 0;
-  margin: 0;
-  border-radius: 0;
-  background: none !important;
+  background-image: linear-gradient(
+    119deg,
+    transparent,
+    rgba(86, 200, 240, 0.32) 10.5%,
+    rgba(86, 200, 240, 0.32) 85.29%,
+    transparent
+  );
+}
+
+.dark-mode .notion-red_background,
+.dark-mode .notion-orange_background {
+  background-image: linear-gradient(
+    119deg,
+    transparent,
+    rgba(214, 120, 245, 0.32) 10.5%,
+    rgba(214, 120, 245, 0.32) 85.29%,
+    transparent
+  );
+}
+
+.dark-mode .notion-teal_background {
+  background-image: linear-gradient(
+    119deg,
+    transparent,
+    rgba(160, 215, 105, 0.32) 10.5%,
+    rgba(160, 215, 105, 0.32) 85.29%,
+    transparent
+  );
+}
+
+.dark-mode .notion-brown_background {
+  background-image: linear-gradient(
+    119deg,
+    transparent,
+    rgba(110, 155, 230, 0.32) 10.5%,
+    rgba(110, 155, 230, 0.32) 85.29%,
+    transparent
+  );
 }
 
 /* if you don't want rounded page icon images, remove this */
@@ -400,6 +449,6 @@
   color: var(--fg-color-2);
 }
 
-.notion-equation.notion-equation-block{
+.notion-equation.notion-equation-block {
   align-items: center;
 }

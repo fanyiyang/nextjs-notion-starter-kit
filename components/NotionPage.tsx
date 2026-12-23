@@ -232,8 +232,12 @@ export function NotionPage({
     g.block = block
   }
 
+  // the root Notion page lives at /more; the homepage is the blog index
   const canonicalPageUrl =
-    !config.isDev && getCanonicalPageUrl(site, recordMap)(pageId)
+    !config.isDev &&
+    (pageId === site.rootNotionPageId
+      ? `https://${site.domain}/more`
+      : getCanonicalPageUrl(site, recordMap)(pageId))
 
   const socialImage = mapImageUrl(
     getPageProperty<string>('Social Image', block, recordMap) ||

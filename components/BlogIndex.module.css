@@ -1,0 +1,98 @@
+.page {
+  --blog-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
+    'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', STSong, SimSun, serif;
+  --blog-link: #3b3a6b;
+
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  color: var(--fg-color);
+  background: #f4f4f2;
+  font-family: var(--blog-serif);
+}
+
+:global(.dark-mode) .page {
+  --blog-link: #b9b8ee;
+
+  background: var(--bg-color);
+}
+
+.header {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 40px 24px 0;
+
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px 32px;
+}
+
+.name {
+  font-size: 28px;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: 18px;
+}
+
+.navLink {
+  padding-bottom: 2px;
+  border-bottom: 1px solid transparent;
+}
+
+.navLink:hover,
+.active {
+  border-bottom-color: currentColor;
+}
+
+.posts {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 88px 24px 64px;
+  flex: 1;
+}
+
+.post {
+  margin-bottom: 36px;
+}
+
+.date {
+  display: block;
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+
+.title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--blog-link);
+}
+
+.title a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+@media only screen and (max-width: 566px) {
+  .header {
+    padding-top: 24px;
+  }
+
+  .posts {
+    padding-top: 48px;
+  }
+
+  .title {
+    font-size: 23px;
+  }
+}
