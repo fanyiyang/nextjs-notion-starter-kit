@@ -89,7 +89,7 @@ async function getVersions(
     versions: translation
       ? [original, { ...translated, isMachine: true }]
       : [original],
-    isUpToDate: isUpToDate(post.id, recordMap, translation)
+    isUpToDate: isUpToDate(post.id, recordMap, other, translation)
   }
 }
 
@@ -161,6 +161,7 @@ export async function getPostVersion(
       recordMap: applyTranslation(
         post.id,
         recordMap,
+        versions[1].language,
         await getPostTranslation(post.id, versions[1].language)
       ),
       versions,

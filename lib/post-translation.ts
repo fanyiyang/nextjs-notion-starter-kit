@@ -10,7 +10,12 @@ import { apiHost, host, isDev } from './config'
 import { toMarkup } from './rich-text'
 import { type Language } from './text-language'
 import { translatePart } from './translate-part'
-import { getTextItems, splitTextItems } from './translation-parts'
+import {
+  getGlosses,
+  getTextItems,
+  splitTextItems,
+  type TextItem
+} from './translation-parts'
 
 /**
  * The machine translation of a post: for each piece of its text, the
@@ -25,8 +30,15 @@ export type PostTranslation = Record<
 // Vercel's Runtime Cache: it outlives deployments, and when something falls
 // out of it, it is only translated once more
 const maxAge = 365 * 24 * 60 * 60
-const storage = () => getCache({ namespace: 'translations-test' })
+const storage = () => getCache({ namespace: 'translations-test-2' })
 const getKey = (postId: string, to: Language) => `${postId} ${to}`
+// a first translation that is not whole yet
+const getDraftKey = (postId: string, to: Language) => `${postId} ${to} draft`
+
+// the translation service takes five requests a minute
+const partsAtOnce = 4
+const pause = 61_000
+let lastStart = 0
 
 /** The translation of a post as far as there is one. */
 export async function getPostTranslation(
@@ -43,85 +55,122 @@ export async function getPostTranslation(
   }
 }
 
+/** The pieces of a post that its translation is made of. */
+function getItems(
+  postId: string,
+  recordMap: ExtendedRecordMap,
+  to: Language
+): TextItem[] {
+  const items = getTextItems(postId, recordMap)
+  const glosses = getGlosses(items, to)
+  return items.filter((item) => !glosses.has(item.blockId))
+}
+
 /** Whether every piece of the post has been translated as it reads now. */
 export function isUpToDate(
   postId: string,
   recordMap: ExtendedRecordMap,
+  to: Language,
   translation: PostTranslation | undefined
 ): boolean {
-  return getTextItems(postId, recordMap).every(
+  return getItems(postId, recordMap, to).every(
     ({ key, hash }) => translation?.[key]?.hash === hash
   )
 }
 
 /**
- * Translates what is new or changed in a post and keeps it. A piece that can't
- * be translated now stays as it was, for the next time.
+ * Translates what is new or changed in a post, a few parts at a time, and
+ * keeps each of them. What can't be translated now stays as it was, for the
+ * next time.
  */
 export async function updatePostTranslation(
   postId: string,
   recordMap: ExtendedRecordMap,
   to: Language,
-  token?: string
-): Promise<{ translated: number; failed: number }> {
-  const items = getTextItems(postId, recordMap)
-  const old = (await getPostTranslation(postId, to)) ?? {}
+  { token, end }: { token?: string; end: number }
+): Promise<{ translated: number; missing: number; failed: number }> {
+  const items = getItems(postId, recordMap, to)
+  const shown = await getPostTranslation(postId, to)
+  const old =
+    shown ??
+    ((await storage().get(getDraftKey(postId, to))) as PostTranslation) ??
+    {}
+
+  // what is gone from the post is dropped
+  const translation: PostTranslation = Object.fromEntries(
+    items.filter(({ key }) => old[key]).map(({ key }) => [key, old[key]])
+  )
   const parts = splitTextItems(
     items.filter(({ key, hash }) => old[key]?.hash !== hash)
   )
-  if (!parts.length) return { translated: 0, failed: 0 }
-
   const title = items
     .find(({ blockId }) => blockId === postId)
     ?.text.map(([text]) => text)
     .join('')
-  const results = await Promise.all(
-    parts.map(async (part) => {
-      const start = items.indexOf(part[0])
-      const before = items
-        .slice(Math.max(0, start - 3), start)
-        .map((item) => toMarkup(item.text))
-        .join('\n')
-        .replaceAll(/<\/?\d+\/?>/g, '')
-        .slice(-600)
-      try {
-        const texts = await translatePart(part, { title, before, to, token })
-        return part.map(
-          ({ key, hash }, i) => [key, { hash, text: texts[i] }] as const
-        )
-      } catch (err) {
-        console.warn('translation error', postId, err.message)
-        return null
-      }
-    })
-  )
 
-  // what is gone from the post is dropped
-  const translation: PostTranslation = {
-    ...Object.fromEntries(
-      items
-        .filter(({ key }) => old[key])
-        .map(({ key }) => [key, old[key]] as const)
-    ),
-    ...Object.fromEntries(results.flatMap((result) => result ?? []))
-  }
-  const failed = results.filter((result) => !result).length
+  let done = 0
+  let failed = 0
+  while (done < parts.length && !failed) {
+    const wait = Math.max(0, lastStart + pause - Date.now())
+    if (Date.now() + wait > end) break
+    await new Promise((resolve) => setTimeout(resolve, wait))
+    lastStart = Date.now()
 
-  // the first translation is shown once it is whole
-  if (Object.keys(old).length || !failed) {
-    await storage().set(getKey(postId, to), translation, { ttl: maxAge })
+    const batch = parts.slice(done, done + partsAtOnce)
+    const results = await Promise.all(
+      batch.map(async (part) => {
+        const start = items.indexOf(part[0])
+        const before = items
+          .slice(Math.max(0, start - 3), start)
+          .map((item) => toMarkup(item.text))
+          .join('\n')
+          .replaceAll(/<\/?\d+\/?>/g, '')
+          .slice(-600)
+        try {
+          const texts = await translatePart(part, { title, before, to, token })
+          for (const [i, { key, hash }] of part.entries()) {
+            translation[key] = { hash, text: texts[i] }
+          }
+          return true
+        } catch (err) {
+          console.warn('translation error', postId, err.message)
+          return false
+        }
+      })
+    )
+    done += batch.length
+    failed = results.filter((isDone) => !isDone).length
+
+    // the first translation is shown once it is whole
+    const isWhole = items.every(({ key }) => translation[key])
+    await storage().set(
+      shown || isWhole ? getKey(postId, to) : getDraftKey(postId, to),
+      translation,
+      { ttl: maxAge }
+    )
   }
-  return { translated: parts.length - failed, failed }
+
+  return {
+    translated: done - failed,
+    missing: parts.length - done + failed,
+    failed
+  }
 }
 
 /** Puts the translation in place of the text of a post. */
 export function applyTranslation(
   postId: string,
   recordMap: ExtendedRecordMap,
+  to: Language,
   translation: PostTranslation
 ): ExtendedRecordMap {
   const block = { ...recordMap.block }
-  for (const { key, blockId, property } of getTextItems(postId, recordMap)) {
+  const items = getTextItems(postId, recordMap)
+  for (const id of getGlosses(items, to)) {
+    delete block[id]
+  }
+  for (const { key, blockId, property } of items) {
+    if (!block[blockId]) continue
     const text = translation[key]?.text
     const original = getBlockValue(block[blockId]) as Block
     if (!text) continue
@@ -136,10 +185,10 @@ export function applyTranslation(
   return { ...recordMap, block }
 }
 
-/** Whether nobody else is translating; says so to others for a minute. */
+/** Whether nobody else is translating; says so to others for five minutes. */
 export async function startWork(): Promise<boolean> {
   if (await storage().get('work')) return false
-  await storage().set('work', true, { ttl: 60 })
+  await storage().set('work', true, { ttl: 5 * 60 })
   return true
 }
 
