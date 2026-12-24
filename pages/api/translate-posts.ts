@@ -12,7 +12,7 @@ import {
 import { findTranslation, getPostLanguage } from '@/lib/post-versions'
 import { getOtherLanguage } from '@/lib/text-language'
 
-export const config = { maxDuration: 300 }
+export const config = { maxDuration: 60 }
 
 /**
  * Translates the live posts that are new or have changed, unless the author
@@ -50,10 +50,7 @@ export default async function translatePosts(
       continue
     }
 
-    const result = await updatePostTranslation(post.id, recordMap, to, {
-      token,
-      end
-    })
+    const result = await updatePostTranslation(post.id, recordMap, to, token)
     translated += result.translated
     missing += result.missing
     if (result.failed) await setAside(post.id)
