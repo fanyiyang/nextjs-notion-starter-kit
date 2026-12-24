@@ -67,27 +67,27 @@
   margin: 0;
   color: var(--accent);
   font-family: var(--display);
-  font-size: 30px;
+  font-size: 26px;
   font-weight: 500;
   line-height: 36px;
   text-wrap: pretty;
 }
 
 .title:lang(zh) {
-  font-size: 26px;
+  font-size: 23px;
 }
 
 .subtitle {
   margin: 0;
   color: var(--ink-soft);
   font-family: var(--display);
-  font-size: 21px;
-  line-height: 28px;
+  font-size: 18px;
+  line-height: 25px;
   text-wrap: pretty;
 }
 
 .subtitle:lang(zh) {
-  font-size: 18px;
+  font-size: 16px;
 }
 
 .title a {
@@ -117,21 +117,25 @@
     width: 120px;
   }
 
+  .date {
+    font-size: 16px;
+  }
+
   .title {
-    font-size: 26px;
+    font-size: 22px;
     line-height: 31px;
   }
 
   .title:lang(zh) {
-    font-size: 23px;
+    font-size: 20px;
   }
 
   .subtitle {
-    font-size: 19px;
-    line-height: 25px;
+    font-size: 17px;
+    line-height: 23px;
   }
 
   .subtitle:lang(zh) {
-    font-size: 17px;
+    font-size: 15px;
   }
 }
