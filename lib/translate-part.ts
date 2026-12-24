@@ -38,8 +38,15 @@ export async function translatePart(
     title,
     before,
     to,
-    token
-  }: { title: string; before: string; to: Language; token?: string }
+    token,
+    model
+  }: {
+    title: string
+    before: string
+    to: Language
+    token?: string
+    model?: string
+  }
 ): Promise<Decoration[][]> {
   const source = Object.fromEntries(
     items.map((item, i) => [i, toMarkup(item.text)])
@@ -54,6 +61,7 @@ export async function translatePart(
     },
     body: JSON.stringify({
       ...options,
+      ...(model && { model }),
       temperature: 0.3,
       max_tokens: 8000,
       response_format: { type: 'json_object' },
@@ -69,6 +77,7 @@ export async function translatePart(
   })
 
   if (!response.ok) {
+    if (model) throw new Error((await response.text()).slice(0, 300))
     throw new Error(`the translation service answered ${response.status}`)
   }
 
