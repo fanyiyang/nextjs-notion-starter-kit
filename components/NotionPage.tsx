@@ -19,6 +19,7 @@ import { mapImageUrl } from '@/lib/map-image-url'
 import { getCanonicalPageUrl, mapPageUrl } from '@/lib/map-page-url'
 import { hideSubtitle } from '@/lib/post-title'
 import { searchNotion } from '@/lib/search-notion'
+import { markSmallText } from '@/lib/small-text'
 import { getTextLanguage } from '@/lib/text-language'
 import { useDarkMode } from '@/lib/use-dark-mode'
 import { useReveal } from '@/lib/use-reveal'
@@ -167,7 +168,9 @@ export function NotionPage({
   const shownRecordMap = React.useMemo(
     () =>
       isPost && recordMap?.block
-        ? hideSubtitle(Object.keys(recordMap.block)[0]!, recordMap)
+        ? markSmallText(
+            hideSubtitle(Object.keys(recordMap.block)[0]!, recordMap)
+          )
         : recordMap,
     [isPost, recordMap]
   )
@@ -260,7 +263,10 @@ export function NotionPage({
       <div
         key={pageKey}
         lang={language}
-        className={cs(titleLanguage === 'en' && 'english-title')}
+        className={cs(
+          titleLanguage === 'en' && 'english-title',
+          isPost && 'post'
+        )}
       >
         <PostLanguageContext.Provider value={language}>
           <PostTitleContext.Provider value={title}>

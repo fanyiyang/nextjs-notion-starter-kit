@@ -200,6 +200,11 @@ a:focus-visible,
   margin-bottom: calc(3 * var(--unit));
 }
 
+/* a paragraph of a post that is all gray is small print */
+.post .notion-text.notion-gray {
+  font-size: 0.8em;
+}
+
 .notion-blank {
   min-height: calc(2 * var(--unit));
   padding: 0;
