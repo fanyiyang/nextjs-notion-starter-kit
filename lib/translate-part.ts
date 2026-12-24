@@ -89,11 +89,23 @@ async function translateWith(
   })
 }
 
-/** Takes out dashes that the author did not use, and sets apostrophes. */
-function tidyMarkup(markup: string, source: string, to: Language): string {
-  const tidied = source.includes('—')
-    ? markup
-    : markup.replaceAll(/\s*—+\s*/g, to === 'zh' ? '，' : ', ')
+/** Takes out dashes and brackets of its own, and sets apostrophes. */
+export function tidyMarkup(
+  markup: string,
+  source: string,
+  to: Language
+): string {
+  let tidied = markup
+  if (!source.includes('—')) {
+    tidied = tidied.replaceAll(/\s*—+\s*/g, to === 'zh' ? '，' : ', ')
+  }
+  if (to === 'en' && !source.includes('&lt;')) {
+    // titles that were in 《》
+    tidied = tidied.replaceAll(
+      /(?:&lt;|<)([^\d&/<>][^&<>]*)(?:&gt;|>)/g,
+      '“$1”'
+    )
+  }
   return tidied.replaceAll(/(?<=[A-Za-z])'(?=[A-Za-z])/g, '’')
 }
 
