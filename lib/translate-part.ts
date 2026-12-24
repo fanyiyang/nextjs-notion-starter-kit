@@ -9,53 +9,52 @@ const languages: Record<Language, string> = {
   en: 'English'
 }
 
-/**
- * Where DeepSeek is reached: with a key of its own if the site has one, and
- * through Vercel's AI Gateway otherwise, which knows the site by its token.
- */
-function getService(token?: string) {
-  const key = process.env.DEEPSEEK_API_KEY
-  return key
-    ? {
-        url: 'https://api.deepseek.com/chat/completions',
-        key,
-        options: { model: 'deepseek-flash', thinking: { type: 'disabled' } }
-      }
-    : {
-        url: 'https://ai-gateway.vercel.sh/v1/chat/completions',
-        key: token,
-        options: {
-          model: 'deepseek/deepseek-v4.1-flash-1214',
-          reasoning: { enabled: false }
-        }
-      }
+// Vercel's AI Gateway knows the site by its token. The first model is made for
+// translating; the second one is asked when it does not answer.
+const url = 'https://ai-gateway.vercel.sh/v1/chat/completions'
+const models = ['tencent/hy-mt2-pro', 'tencent/hy4.1-flash']
+
+/** What a part is translated with. */
+interface PartOptions {
+  title: string
+  before: string
+  to: Language
+  token?: string
 }
 
-/** Translates one part of a post with DeepSeek, piece by piece. */
+/** Translates one part of a post, piece by piece. */
 export async function translatePart(
   items: TextItem[],
-  {
-    title,
-    before,
-    to,
-    token
-  }: { title: string; before: string; to: Language; token?: string }
+  options: PartOptions
+): Promise<Decoration[][]> {
+  try {
+    return await translateWith(models[0], items, options)
+  } catch (err) {
+    console.warn('translation error', models[0], err.message)
+    return translateWith(models[1], items, options)
+  }
+}
+
+async function translateWith(
+  model: string,
+  items: TextItem[],
+  { title, before, to, token }: PartOptions
 ): Promise<Decoration[][]> {
   const source = Object.fromEntries(
     items.map((item, i) => [i, toMarkup(item.text)])
   )
 
-  const { url, key, options } = getService(token)
   const response = await fetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${key}`
+      Authorization: `Bearer ${token}`
     },
     body: JSON.stringify({
-      ...options,
+      model,
+      reasoning: { enabled: false },
       temperature: 0.3,
-      max_tokens: 8000,
+      max_tokens: 4000,
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: getInstructions(to) },
@@ -65,7 +64,7 @@ export async function translatePart(
         }
       ]
     }),
-    signal: AbortSignal.timeout(45_000)
+    signal: AbortSignal.timeout(25_000)
   })
 
   if (!response.ok) {
@@ -85,8 +84,31 @@ export async function translatePart(
     if (typeof markup !== 'string' || !markup.trim()) {
       throw new Error('the translation is missing a paragraph')
     }
+    checkMarkup(markup, source[i])
     return fromMarkup(markup, text)
   })
+}
+
+/** Turns down a translation that says much more or less than the text. */
+function checkMarkup(markup: string, source: string): void {
+  if (getNotes(markup) !== getNotes(source)) {
+    throw new Error('the translation has other footnotes than the text')
+  }
+
+  const ratio = getLength(markup) / getLength(source)
+  if (getLength(source) > 100 && (ratio < 0.5 || ratio > 2)) {
+    throw new Error(`the translation is ${ratio.toFixed(1)} times as long`)
+  }
+}
+
+/** The footnote marks in a text, whatever their order. */
+function getNotes(text: string): string {
+  return (text.match(/\[\^[^\]]+]/g) ?? []).toSorted().join(' ')
+}
+
+/** Counts a Chinese character as four, since it says about as much. */
+function getLength(text: string): number {
+  return text.length + (text.match(/[\u4E00-\u9FFF]/g)?.length ?? 0) * 3
 }
 
 function getInstructions(to: Language): string {
@@ -96,8 +118,9 @@ Answer with JSON of the form {"texts": {"0": "...", "1": "..."}} with the same n
 
 - Translate faithfully and completely. Do not soften, add, explain or leave out anything, whatever the subject.
 - Keep the author's voice: plain, personal, sometimes joking. It should read as if written in ${languages[to]}.
-- Words already in ${languages[to]} stay as they are. If a passage is given in both languages, keep it once in ${languages[to]}.
-- Use the established ${languages[to]} titles of books and films and the usual spelling of names.
+- Words already in ${languages[to]} stay as they are.
+- Use the established ${languages[to]} titles of books and films and the usual spelling of names. Never make up a title: one whose established translation you do not know stays as it is.
+- Do not add dashes that the text does not have.
 - Tags like <1>...</1> mark formatting: put each around the matching words. Tags like <2/> stand for a formula or a link: keep each once. Keep &lt; and &amp; as they are.
 - Marks like [^1] point to footnotes: keep each right after the matching words, and keep "[^1]:" at the start of a note. In a note, leave titles of works and web addresses as they are.
 - The essay's title may have a subtitle after a colon: keep the colon.

@@ -10,7 +10,12 @@ import { apiHost, host, isDev } from './config'
 import { toMarkup } from './rich-text'
 import { type Language } from './text-language'
 import { translatePart } from './translate-part'
-import { getTextItems, splitTextItems } from './translation-parts'
+import {
+  getGlosses,
+  getTextItems,
+  splitTextItems,
+  type TextItem
+} from './translation-parts'
 
 /**
  * The machine translation of a post: for each piece of its text, the
@@ -27,6 +32,11 @@ export type PostTranslation = Record<
 const maxAge = 365 * 24 * 60 * 60
 const storage = () => getCache({ namespace: 'translations' })
 const getKey = (postId: string, to: Language) => `${postId} ${to}`
+// a first translation that is not whole yet
+const getDraftKey = (postId: string, to: Language) => `${postId} ${to} draft`
+
+// as many requests as the translation service takes in a minute
+const partsAtOnce = 5
 
 /** The translation of a post as far as there is one. */
 export async function getPostTranslation(
@@ -43,40 +53,61 @@ export async function getPostTranslation(
   }
 }
 
+/** The pieces of a post that its translation is made of. */
+function getItems(
+  postId: string,
+  recordMap: ExtendedRecordMap,
+  to: Language
+): TextItem[] {
+  const items = getTextItems(postId, recordMap)
+  const glosses = getGlosses(items, to)
+  return items.filter((item) => !glosses.has(item.blockId))
+}
+
 /** Whether every piece of the post has been translated as it reads now. */
 export function isUpToDate(
   postId: string,
   recordMap: ExtendedRecordMap,
+  to: Language,
   translation: PostTranslation | undefined
 ): boolean {
-  return getTextItems(postId, recordMap).every(
+  return getItems(postId, recordMap, to).every(
     ({ key, hash }) => translation?.[key]?.hash === hash
   )
 }
 
 /**
- * Translates what is new or changed in a post and keeps it. A piece that can't
- * be translated now stays as it was, for the next time.
+ * Translates what is new or changed in a post, up to a few parts, and keeps
+ * it. The rest stays as it was, for the next time.
  */
 export async function updatePostTranslation(
   postId: string,
   recordMap: ExtendedRecordMap,
   to: Language,
   token?: string
-): Promise<{ translated: number; failed: number }> {
-  const items = getTextItems(postId, recordMap)
-  const old = (await getPostTranslation(postId, to)) ?? {}
+): Promise<{ translated: number; missing: number; failed: number }> {
+  const items = getItems(postId, recordMap, to)
+  const shown = await getPostTranslation(postId, to)
+  const old =
+    shown ??
+    ((await storage().get(getDraftKey(postId, to))) as PostTranslation) ??
+    {}
+
+  // what is gone from the post is dropped
+  const translation: PostTranslation = Object.fromEntries(
+    items.filter(({ key }) => old[key]).map(({ key }) => [key, old[key]])
+  )
   const parts = splitTextItems(
     items.filter(({ key, hash }) => old[key]?.hash !== hash)
   )
-  if (!parts.length) return { translated: 0, failed: 0 }
-
   const title = items
     .find(({ blockId }) => blockId === postId)
     ?.text.map(([text]) => text)
     .join('')
+
+  const batch = parts.slice(0, partsAtOnce)
   const results = await Promise.all(
-    parts.map(async (part) => {
+    batch.map(async (part) => {
       const start = items.indexOf(part[0])
       const before = items
         .slice(Math.max(0, start - 3), start)
@@ -86,42 +117,47 @@ export async function updatePostTranslation(
         .slice(-600)
       try {
         const texts = await translatePart(part, { title, before, to, token })
-        return part.map(
-          ({ key, hash }, i) => [key, { hash, text: texts[i] }] as const
-        )
+        for (const [i, { key, hash }] of part.entries()) {
+          translation[key] = { hash, text: texts[i] }
+        }
+        return true
       } catch (err) {
         console.warn('translation error', postId, err.message)
-        return null
+        return false
       }
     })
   )
 
-  // what is gone from the post is dropped
-  const translation: PostTranslation = {
-    ...Object.fromEntries(
-      items
-        .filter(({ key }) => old[key])
-        .map(({ key }) => [key, old[key]] as const)
-    ),
-    ...Object.fromEntries(results.flatMap((result) => result ?? []))
-  }
-  const failed = results.filter((result) => !result).length
-
   // the first translation is shown once it is whole
-  if (Object.keys(old).length || !failed) {
-    await storage().set(getKey(postId, to), translation, { ttl: maxAge })
+  const isWhole = items.every(({ key }) => translation[key])
+  await storage().set(
+    shown || isWhole ? getKey(postId, to) : getDraftKey(postId, to),
+    translation,
+    { ttl: maxAge }
+  )
+
+  const failed = results.filter((isDone) => !isDone).length
+  return {
+    translated: batch.length - failed,
+    missing: parts.length - batch.length + failed,
+    failed
   }
-  return { translated: parts.length - failed, failed }
 }
 
 /** Puts the translation in place of the text of a post. */
 export function applyTranslation(
   postId: string,
   recordMap: ExtendedRecordMap,
+  to: Language,
   translation: PostTranslation
 ): ExtendedRecordMap {
   const block = { ...recordMap.block }
-  for (const { key, blockId, property } of getTextItems(postId, recordMap)) {
+  const items = getTextItems(postId, recordMap)
+  for (const id of getGlosses(items, to)) {
+    delete block[id]
+  }
+  for (const { key, blockId, property } of items) {
+    if (!block[blockId]) continue
     const text = translation[key]?.text
     const original = getBlockValue(block[blockId]) as Block
     if (!text) continue
@@ -136,18 +172,20 @@ export function applyTranslation(
   return { ...recordMap, block }
 }
 
-/** Whether nobody else is translating; says so to others for a minute. */
-export async function startWork(): Promise<boolean> {
-  if (await storage().get('work')) return false
+/**
+ * Whether a post can be translated now: a minute after the last one, for the
+ * service takes a few requests a minute, and an hour after it went wrong.
+ */
+export async function startWork(postId: string): Promise<boolean> {
+  if ((await storage().get('work')) || (await storage().get(`${postId} wait`)))
+    return false
   await storage().set('work', true, { ttl: 60 })
   return true
 }
 
-/** Lets the next one start, after a pause if the service did not work. */
-export async function endWork(isFailed: boolean): Promise<void> {
-  await (isFailed
-    ? storage().set('work', true, { ttl: 10 * 60 })
-    : storage().delete('work'))
+/** Leaves a post alone for an hour, so that the others get their turn. */
+export async function setAside(postId: string): Promise<void> {
+  await storage().set(`${postId} wait`, true, { ttl: 60 * 60 })
 }
 
 /**

@@ -8,6 +8,7 @@ import {
 import { getBlockValue } from 'notion-utils'
 
 import { toMarkup } from './rich-text'
+import { getMainLanguage, type Language } from './text-language'
 
 /** One piece of text of a post: a property of one of its Notion blocks. */
 export interface TextItem {
@@ -22,8 +23,8 @@ export interface TextItem {
 
 const skippedTypes = new Set(['code', 'equation', 'embed', 'bookmark'])
 
-// about as much as a model translates in ten seconds
-const maxPartLength = 1200
+// a few paragraphs: enough to follow the thread, short enough to stay exact
+const maxPartLength = 2400
 
 /** Splits texts into parts that can be translated side by side. */
 export function splitTextItems(items: TextItem[]): TextItem[][] {
@@ -82,6 +83,26 @@ export function getTextItems(
           getTextItems(id, recordMap, false)
         )
       ]
+}
+
+/**
+ * Finds the paragraphs that the translation of a post goes without: the
+ * author's own version, in brackets, of the quotation right above it, when the
+ * quotation is in the language of the translation already.
+ */
+export function getGlosses(items: TextItem[], to: Language): Set<string> {
+  const texts = items.map((item) => item.text.map(([text]) => text).join(''))
+  return new Set(
+    items
+      .filter(
+        (_, i) =>
+          i > 0 &&
+          /^\s*[(（][\S\s]{20,}[)）]\s*$/.test(texts[i]) &&
+          getMainLanguage(texts[i]) !== to &&
+          getMainLanguage(texts[i - 1]) === to
+      )
+      .map((item) => item.blockId)
+  )
 }
 
 /** What there is to read in a post under its title. */
