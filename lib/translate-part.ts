@@ -80,13 +80,21 @@ async function translateWith(
 
   const translated = JSON.parse(choices[0].message.content)?.texts
   return items.map(({ text }, i) => {
-    const markup = translated?.[i]
-    if (typeof markup !== 'string' || !markup.trim()) {
+    if (typeof translated?.[i] !== 'string' || !translated[i].trim()) {
       throw new Error('the translation is missing a paragraph')
     }
+    const markup = tidyMarkup(translated[i], source[i], to)
     checkMarkup(markup, source[i])
     return fromMarkup(markup, text)
   })
+}
+
+/** Takes out dashes that the author did not use, and sets apostrophes. */
+function tidyMarkup(markup: string, source: string, to: Language): string {
+  const tidied = source.includes('—')
+    ? markup
+    : markup.replaceAll(/\s*—+\s*/g, to === 'zh' ? '，' : ', ')
+  return tidied.replaceAll(/(?<=[A-Za-z])'(?=[A-Za-z])/g, '’')
 }
 
 /** Turns down a translation that says much more or less than the text. */
