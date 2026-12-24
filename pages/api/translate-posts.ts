@@ -3,9 +3,9 @@ import { type NextApiRequest, type NextApiResponse } from 'next'
 import { getBlogPosts } from '@/lib/get-blog-posts'
 import { getPage } from '@/lib/notion'
 import {
-  endWork,
   getPostTranslation,
   isUpToDate,
+  setAside,
   startWork,
   updatePostTranslation
 } from '@/lib/post-translation'
@@ -28,29 +28,33 @@ export default async function translatePosts(
 ) {
   res.setHeader('Cache-Control', 'no-store')
   const token = req.headers['x-vercel-oidc-token'] as string | undefined
-  const start = Date.now()
   let translated = 0
-  let failed = 0
+  let missing = 0
 
   for (const post of await getBlogPosts()) {
     // the rest is for the next time
-    if (failed || Date.now() - start > 12_000) break
+    if (translated || missing) break
 
     const recordMap = await getPage(post.id)
     const to = getOtherLanguage(getPostLanguage(post.id, recordMap))
     if (
       findTranslation(post.id, recordMap) ||
-      isUpToDate(post.id, recordMap, await getPostTranslation(post.id, to)) ||
-      !(await startWork())
+      isUpToDate(
+        post.id,
+        recordMap,
+        to,
+        await getPostTranslation(post.id, to)
+      ) ||
+      !(await startWork(post.id))
     ) {
       continue
     }
 
     const result = await updatePostTranslation(post.id, recordMap, to, token)
     translated += result.translated
-    failed += result.failed
-    await endWork(failed > 0)
+    missing += result.missing
+    if (result.failed) await setAside(post.id)
   }
 
-  res.status(200).json({ translated, failed })
+  res.status(200).json({ translated, missing })
 }
