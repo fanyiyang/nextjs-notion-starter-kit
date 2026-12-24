@@ -25,7 +25,7 @@ export type PostTranslation = Record<
 // Vercel's Runtime Cache: it outlives deployments, and when something falls
 // out of it, it is only translated once more
 const maxAge = 365 * 24 * 60 * 60
-const storage = () => getCache({ namespace: 'translations' })
+const storage = () => getCache({ namespace: 'translations-test' })
 const getKey = (postId: string, to: Language) => `${postId} ${to}`
 
 /** The translation of a post as far as there is one. */
