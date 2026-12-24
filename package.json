@@ -38,6 +38,7 @@
     "@keyvhq/redis": "^1.6.10",
     "@react-icons/all-files": "^4.1.0",
     "@vercel/functions": "^4.0.8",
+    "@vercel/analytics": "^2.0.1",
     "@vercel/og": "^0.6.3",
     "classnames": "^2.5.1",
     "expiry-map": "^2.0.0",
