@@ -342,12 +342,19 @@ a:focus-visible,
   container-type: inline-size;
 }
 
-/* virus tracker: the three cards stack when it is narrow */
+/* virus tracker: taller where its controls and cards wrap */
 .notion-asset-wrapper-embed:has(iframe[src^='https://script.google.com/']) > div {
   height: 640px !important;
 }
 
-@container (max-width: 700px) {
+@container (max-width: 900px) {
+  .notion-asset-wrapper-embed:has(iframe[src^='https://script.google.com/'])
+    > div {
+    height: 720px !important;
+  }
+}
+
+@container (max-width: 480px) {
   .notion-asset-wrapper-embed:has(iframe[src^='https://script.google.com/'])
     > div {
     height: 770px !important;
@@ -355,29 +362,23 @@ a:focus-visible,
 }
 
 /* its row of regions needs 375px, more than a phone gives it, so there it is
-   laid out wider and shown smaller */
-@container (max-width: 400px) {
+   laid out at 380px and shown smaller. The tangent is the frame's width divided
+   by 380px: CSS has no plainer way to get a number out of two lengths. */
+@container (max-width: 379px) {
   .notion-asset-wrapper-embed:has(iframe[src^='https://script.google.com/'])
     > div {
-    --shrink: 0.82;
+    --shrink: tan(atan2(100cqw, 380px));
 
-    height: 650px !important;
+    height: calc(790px * var(--shrink)) !important;
     overflow: hidden;
     border-radius: 6px;
   }
 
   .notion-asset-wrapper-embed iframe[src^='https://script.google.com/'] {
-    width: calc(100% / var(--shrink));
-    height: calc(100% / var(--shrink));
+    width: 380px;
+    height: 790px;
     transform: scale(var(--shrink));
     transform-origin: 0 0;
-  }
-}
-
-@container (max-width: 320px) {
-  .notion-asset-wrapper-embed:has(iframe[src^='https://script.google.com/'])
-    > div {
-    --shrink: 0.78;
   }
 }
 
