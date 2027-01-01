@@ -334,6 +334,115 @@ a:focus-visible,
   line-height: 1.5;
 }
 
+/* ---- web pages inside a page ---------------------------------------------- */
+
+/* Notion keeps one height per embed, whatever the screen. The ones here get the
+   height their own content needs at the width they are shown at. */
+.notion-asset-wrapper-embed {
+  container-type: inline-size;
+}
+
+/* virus tracker: the three cards stack when it is narrow */
+.notion-asset-wrapper-embed:has(iframe[src^='https://script.google.com/']) > div {
+  height: 640px !important;
+}
+
+@container (max-width: 700px) {
+  .notion-asset-wrapper-embed:has(iframe[src^='https://script.google.com/'])
+    > div {
+    height: 790px !important;
+  }
+}
+
+/* Game Hub: all the cards, and the tallest game, without scrolling. Where the
+   cards are in one or two columns they are longer than a screen, so the frame
+   stops short of one and scrolls. */
+.notion-asset-wrapper-embed:has(iframe[src*='.github.io/o1/']) > div {
+  height: 820px !important;
+}
+
+@container (max-width: 787px) {
+  .notion-asset-wrapper-embed:has(iframe[src*='.github.io/o1/']) > div {
+    height: min(820px, 85svh) !important;
+  }
+}
+
+/* indify widgets. The quote is a square picture with a 26px line under it. */
+.notion-asset-wrapper-embed:has(iframe[src*='/live/progressBar/']) > div {
+  height: 160px !important;
+}
+
+.notion-asset-wrapper-embed:has(iframe[src*='/live/weather/']) > div {
+  height: 236px !important;
+}
+
+@container (max-width: 560px) {
+  .notion-asset-wrapper-embed:has(iframe[src*='/live/weather/']) > div {
+    height: 300px !important;
+  }
+}
+
+.notion-asset-wrapper-embed:has(iframe[src*='/live/quotes/']) > div {
+  --quote-size: min(100cqw, 394px);
+
+  width: var(--quote-size) !important;
+  height: calc(var(--quote-size) + 26px) !important;
+}
+
+/* the widgets side by side: both columns end at the same line */
+.notion-row:has(iframe[src*='/live/quotes/']) {
+  --gap: calc(3 * var(--unit));
+
+  gap: var(--gap);
+  margin-bottom: calc(4 * var(--unit));
+}
+
+.notion-row:has(iframe[src*='/live/quotes/']) > .notion-spacer {
+  display: none;
+}
+
+.notion-row:has(iframe[src*='/live/quotes/']) > .notion-column {
+  gap: var(--gap);
+  padding: 0;
+}
+
+.notion-row:has(iframe[src*='/live/quotes/']) .notion-asset-wrapper {
+  margin: 0;
+}
+
+@media only screen and (min-width: 1100px) {
+  .notion-row > .notion-column:has(iframe[src*='/live/progressBar/']) {
+    flex: 1;
+    width: auto !important;
+    min-width: 0;
+  }
+
+  .notion-row > .notion-column:has(iframe[src*='/live/quotes/']) {
+    flex: none;
+    width: 394px !important;
+  }
+}
+
+@media only screen and (max-width: 1099px) {
+  .notion-row:has(iframe[src*='/live/quotes/']) {
+    flex-direction: column;
+  }
+
+  .notion-row:has(iframe[src*='/live/quotes/']) > .notion-column {
+    width: 100% !important;
+  }
+}
+
+/* the space at a board's left came on top of its full width, so even a board
+   with nothing in it could be scrolled sideways */
+.notion-board-view {
+  box-sizing: border-box;
+}
+
+.notion-board:not(:has(.notion-board-group)) {
+  display: none;
+}
+
 /* ---- highlighter --------------------------------------------------------- */
 
 .notion-yellow_background {
