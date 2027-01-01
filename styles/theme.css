@@ -370,6 +370,14 @@ a:focus-visible,
 /* indify widgets. The quote is a square picture with a 26px line under it. */
 .notion-asset-wrapper-embed:has(iframe[src*='/live/progressBar/']) > div {
   height: 160px !important;
+  border-radius: 6px;
+  background: #fff;
+}
+
+/* the bars fill their window to the top edge, so leave them some air */
+.notion-asset-wrapper-embed iframe[src*='/live/progressBar/'] {
+  top: calc(2 * var(--unit));
+  height: calc(100% - 2 * var(--unit));
 }
 
 .notion-asset-wrapper-embed:has(iframe[src*='/live/weather/']) > div {
@@ -394,7 +402,7 @@ a:focus-visible,
   --gap: calc(3 * var(--unit));
 
   gap: var(--gap);
-  margin-bottom: calc(4 * var(--unit));
+  margin: calc(2 * var(--unit)) 0 calc(4 * var(--unit));
 }
 
 .notion-row:has(iframe[src*='/live/quotes/']) > .notion-spacer {
