@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>剪刀石头布 - 防止越界 + 追逐/逃跑</title>
+  <style>
+    * {
+      margin: 0; 
+      padding: 0; 
+      box-sizing: border-box;
+      font-family: 'Segoe UI','Microsoft YaHei',sans-serif;
+    }
+    body {
+      background: #fdfdfd;
+      user-select: none;
+      overflow: hidden; /* 防止滚动条出现 */
+    }
+    #myCanvas {
+      display: block;
+    }
+
+    /* 底部控制面板更现代化的样式 */
+    #control-panel {
+      width: 100%;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      background: #ffffff;
+      border-top: 1px solid #ddd;
+      box-shadow: 0 -2px 6px rgba(0,0,0,0.1);
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    #control-panel .control-group {
+      display: flex;
+      flex-direction: column;
+      margin-right: 10px;
+      min-width: 80px;
+    }
+    #control-panel label {
+      font-size: 0.88rem;
+      color: #333;
+      margin-bottom: 4px;
+    }
+    #control-panel input[type="number"],
+    #control-panel input[type="range"] {
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      padding: 4px;
+      font-size: 0.9rem;
+    }
+    #control-panel input[type="range"] {
+      width: 120px;
+    }
+    #control-panel button {
+      background: #0066cc;
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    #control-panel button:hover {
+      background: #0055a3;
+    }
+    /* 速度显示的小标签 */
+    .speed-value {
+      font-size: 0.88rem;
+      color: #333;
+      margin-left: 4px;
+      min-width: 30px;
+      display: inline-block;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <a href="index.html" style="position:fixed;top:12px;left:12px;z-index:10;padding:6px 12px;background:rgba(255,255,255,.92);border:1px solid #ddd;border-radius:8px;font-size:.88rem;color:#555;text-decoration:none;box-shadow:0 1px 3px rgba(0,0,0,.08);">← 返回首页</a>
+  <canvas id="myCanvas"></canvas>
+
+  <!-- 底部控制面板 -->
+  <div id="control-panel">
+    <!-- Net 统一数量 -->
+    <div class="control-group">
+      <label for="netCount">统一数量(Net):</label>
+      <input id="netCount" type="number" value="0" min="0" />
+    </div>
+    <!-- 若不使用Net，则可分别调节 剪刀、石头、布 -->
+    <div class="control-group">
+      <label for="scissorCount">剪刀数量:</label>
+      <input id="scissorCount" type="number" value="20" min="0" />
+    </div>
+    <div class="control-group">
+      <label for="rockCount">石头数量:</label>
+      <input id="rockCount" type="number" value="20" min="0" />
+    </div>
+    <div class="control-group">
+      <label for="paperCount">布数量:</label>
+      <input id="paperCount" type="number" value="20" min="0" />
+    </div>
+    <!-- 速度滑杆 -->
+    <div class="control-group">
+      <label for="speedRange">速度:</label>
+      <div>
+        <input id="speedRange" type="range" min="0.1" max="5" step="0.1" value="1.5" />
+        <span id="speedValue" class="speed-value">1.5</span>
+      </div>
+    </div>
+    <!-- 重新开始按钮 -->
+    <button id="restartBtn">重新开始</button>
+  </div>
+
+  <script>
+    // ========== 全局参数 ==========
+
+    const CANVAS_WIDTH  = window.innerWidth;
+    const CANVAS_HEIGHT = window.innerHeight;
+
+    // 每个实体的渲染大小
+    const ENTITY_SIZE = 40;
+
+    // 用于碰撞检测的半径
+    const RADIUS = ENTITY_SIZE * 0.7;
+    const COLLISION_DIST_SQ = RADIUS * RADIUS;
+
+    // 三种类型
+    const TYPE_SCISSOR = 'scissor';
+    const TYPE_ROCK    = 'rock';
+    const TYPE_PAPER   = 'paper';
+
+    // 实体数组
+    let entities = [];
+
+    // ========== 引用网上“剪刀、石头、纸”图标(Flaticon) ==========
+    // 若链接失效，请自行更换
+    const imgScissor = new Image();
+    imgScissor.src = 'https://cdn-icons-png.flaticon.com/512/1019/1019607.png';
+
+    const imgRock = new Image();
+    imgRock.src = 'https://cdn-icons-png.flaticon.com/512/2828/2828598.png';
+
+    const imgPaper = new Image();
+    imgPaper.src = 'https://cdn-icons-png.flaticon.com/512/337/337946.png';
+
+    // ========== 获取 DOM ==========
+
+    const canvas       = document.getElementById('myCanvas');
+    const ctx          = canvas.getContext('2d');
+    canvas.width       = CANVAS_WIDTH;
+    canvas.height      = CANVAS_HEIGHT;
+
+    const netCountEl   = document.getElementById('netCount');
+    const scissorInput = document.getElementById('scissorCount');
+    const rockInput    = document.getElementById('rockCount');
+    const paperInput   = document.getElementById('paperCount');
+
+    const speedRange   = document.getElementById('speedRange');
+    const speedValue   = document.getElementById('speedValue');
+    const restartBtn   = document.getElementById('restartBtn');
+
+    // 当前速度(基础速度)
+    let currentSpeed = parseFloat(speedRange.value);
+
+    // 监听速度滑杆
+    speedRange.addEventListener('input', () => {
+      currentSpeed = parseFloat(speedRange.value);
+      speedValue.textContent = currentSpeed.toFixed(1);
+    });
+
+    // ========== 工具函数 ==========
+    function dist2(x1, y1, x2, y2) {
+      return (x1 - x2)*(x1 - x2) + (y1 - y2)*(y1 - y2);
+    }
+
+    function randBetween(min, max) {
+      return Math.random() * (max - min) + min;
+    }
+
+    // 计算并衰减“向外越界”方向上的速度分量
+    // 使用一个快速衰减函数(例如 sqrt) 使得越靠近边界，该方向速度越接近0
+    const MARGIN = 30; // 调小边缘区, 提前将实体“拉回”, 防止它真的跑出屏幕
+    function clampVelocityByBoundary(x, y, vx, vy) {
+      let newVx = vx;
+      let newVy = vy;
+
+      // 距离四个边界
+      const distLeft   = x;
+      const distRight  = CANVAS_WIDTH  - x;
+      const distTop    = y;
+      const distBottom = CANVAS_HEIGHT - y;
+
+      // left
+      if (distLeft < MARGIN && vx < 0) {
+        // ratio = sqrt(distLeft / MARGIN)
+        const factor = Math.sqrt(distLeft / MARGIN);
+        newVx *= factor;
+      }
+      // right
+      if (distRight < MARGIN && vx > 0) {
+        const factor = Math.sqrt(distRight / MARGIN);
+        newVx *= factor;
+      }
+      // top
+      if (distTop < MARGIN && vy < 0) {
+        const factor = Math.sqrt(distTop / MARGIN);
+        newVy *= factor;
+      }
+      // bottom
+      if (distBottom < MARGIN && vy > 0) {
+        const factor = Math.sqrt(distBottom / MARGIN);
+        newVy *= factor;
+      }
+      return { vx: newVx, vy: newVy };
+    }
+
+    // 最后再强制修正位置 (坐标Clamp)
+    // 防止浮点误差造成小范围越界导致“消失”
+    function clampPosition(e) {
+      // 留一点点容差: 0 + 0.1 ~ width - 0.1  (或可直接用 0)
+      const offset = 0.1; 
+      if (e.x < offset) e.x = offset;
+      if (e.x > CANVAS_WIDTH - offset) e.x = CANVAS_WIDTH - offset;
+      if (e.y < offset) e.y = offset;
+      if (e.y > CANVAS_HEIGHT - offset) e.y = CANVAS_HEIGHT - offset;
+    }
+
+    // ========== 实体类 ==========
+
+    class Entity {
+      constructor(type, x, y) {
+        this.type = type;  // scissor, rock, paper
+        this.x    = x;
+        this.y    = y;
+      }
+
+      // 找到最近的、与自己类型不同的实体
+      findNearestDifferent() {
+        let minD2   = Infinity;
+        let nearest = null;
+        for (let e of entities) {
+          if (!e) continue;
+          if (e.type === this.type) continue; // 跳过相同类型
+          const d2 = dist2(this.x, this.y, e.x, e.y);
+          if (d2 < minD2) {
+            minD2   = d2;
+            nearest = e;
+          }
+        }
+        return nearest;
+      }
+
+      // 移动
+      move() {
+        const target = this.findNearestDifferent();
+        if (!target) {
+          // 若没找到别的种类 => 不动
+          return;
+        }
+
+        // 决定天敌/猎物
+        let predatorType, preyType;
+        if (this.type === TYPE_SCISSOR) {
+          predatorType = TYPE_ROCK;    
+          preyType     = TYPE_PAPER;   
+        } else if (this.type === TYPE_ROCK) {
+          predatorType = TYPE_PAPER;   
+          preyType     = TYPE_SCISSOR; 
+        } else { // paper
+          predatorType = TYPE_SCISSOR; 
+          preyType     = TYPE_ROCK;    
+        }
+
+        // 计算方向向量
+        const dx = target.x - this.x;
+        const dy = target.y - this.y;
+        const length = Math.sqrt(dx*dx + dy*dy);
+        if (length === 0) return; // 重叠在一起
+
+        const ux = dx / length;
+        const uy = dy / length;
+
+        let vx = 0, vy = 0;
+
+        // 逃跑 or 追逐
+        if (target.type === predatorType) {
+          // 逃跑 => 反向 * 0.8 * currentSpeed
+          vx = -ux * (0.6 * currentSpeed);
+          vy = -uy * (0.6 * currentSpeed);
+        } else if (target.type === preyType) {
+          // 追逐 => 同向 * currentSpeed
+          vx =  ux * currentSpeed;
+          vy =  uy * currentSpeed;
+        }
+
+        // 边界快速衰减
+        const { vx: cVx, vy: cVy } = clampVelocityByBoundary(this.x, this.y, vx, vy);
+
+        // 更新位置
+        this.x += cVx;
+        this.y += cVy;
+
+        // 强制收敛坐标到画布内部
+        clampPosition(this);
+      }
+    }
+
+    // ========== 碰撞检测及处理 ==========
+
+    function checkCollisions() {
+      for (let i = 0; i < entities.length; i++) {
+        for (let j = i+1; j < entities.length; j++) {
+          const e1 = entities[i];
+          const e2 = entities[j];
+          if (!e1 || !e2) continue;
+          // 若距离足够近，则碰撞
+          if (dist2(e1.x, e1.y, e2.x, e2.y) <= COLLISION_DIST_SQ) {
+            resolveCollision(e1, e2);
+          }
+        }
+      }
+    }
+
+    // 碰撞后：胜者让对方变为自己的类型
+    function resolveCollision(a, b) {
+      if (!a || !b) return;
+      // 剪刀 vs 布 => 布变剪刀
+      if (
+        (a.type === TYPE_SCISSOR && b.type === TYPE_PAPER) ||
+        (a.type === TYPE_PAPER   && b.type === TYPE_SCISSOR)
+      ) {
+        if (a.type === TYPE_SCISSOR) b.type = TYPE_SCISSOR;
+        else a.type = TYPE_SCISSOR;
+      }
+      // 布 vs 石头 => 石头变布
+      else if (
+        (a.type === TYPE_PAPER && b.type === TYPE_ROCK) ||
+        (a.type === TYPE_ROCK  && b.type === TYPE_PAPER)
+      ) {
+        if (a.type === TYPE_PAPER) b.type = TYPE_PAPER;
+        else a.type = TYPE_PAPER;
+      }
+      // 石头 vs 剪刀 => 剪刀变石头
+      else if (
+        (a.type === TYPE_ROCK && b.type === TYPE_SCISSOR) ||
+        (a.type === TYPE_SCISSOR && b.type === TYPE_ROCK)
+      ) {
+        if (a.type === TYPE_ROCK) b.type = TYPE_ROCK;
+        else a.type = TYPE_ROCK;
+      }
+    }
+
+    // ========== 初始化与动画循环 ==========
+
+    function initEntities(net, sCount, rCount, pCount) {
+      entities = [];
+
+      // 如果 net>0，则把剪刀、石头、布都设为 net
+      let sNum = sCount;
+      let rNum = rCount;
+      let pNum = pCount;
+      if (net > 0) {
+        sNum = net;
+        rNum = net;
+        pNum = net;
+      }
+
+      // 生成剪刀
+      for (let i = 0; i < sNum; i++){
+        entities.push(new Entity(
+          TYPE_SCISSOR,
+          randBetween(0, CANVAS_WIDTH),
+          randBetween(0, CANVAS_HEIGHT)
+        ));
+      }
+      // 生成石头
+      for (let i = 0; i < rNum; i++){
+        entities.push(new Entity(
+          TYPE_ROCK,
+          randBetween(0, CANVAS_WIDTH),
+          randBetween(0, CANVAS_HEIGHT)
+        ));
+      }
+      // 生成布
+      for (let i = 0; i < pNum; i++){
+        entities.push(new Entity(
+          TYPE_PAPER,
+          randBetween(0, CANVAS_WIDTH),
+          randBetween(0, CANVAS_HEIGHT)
+        ));
+      }
+    }
+
+    // 绘制实体
+    function drawEntity(e) {
+      let img;
+      if      (e.type === TYPE_SCISSOR) img = imgScissor;
+      else if (e.type === TYPE_ROCK)    img = imgRock;
+      else                              img = imgPaper;
+
+      ctx.drawImage(
+        img,
+        e.x - ENTITY_SIZE / 2,
+        e.y - ENTITY_SIZE / 2,
+        ENTITY_SIZE,
+        ENTITY_SIZE
+      );
+    }
+
+    // 动画循环
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 移动 + 碰撞
+      entities.forEach(e => e && e.move());
+      checkCollisions();
+
+      // 绘制
+      entities.forEach(e => e && drawEntity(e));
+      
+      requestAnimationFrame(animate);
+    }
+
+    // 重新开始事件
+    restartBtn.addEventListener('click', () => {
+      const netVal = parseInt(netCountEl.value) || 0;
+      const sCount = parseInt(scissorInput.value) || 0;
+      const rCount = parseInt(rockInput.value)    || 0;
+      const pCount = parseInt(paperInput.value)   || 0;
+      initEntities(netVal, sCount, rCount, pCount);
+    });
+
+    // 页面加载时初始化
+    window.addEventListener('load', () => {
+      const netVal = parseInt(netCountEl.value) || 0;
+      const sCount = parseInt(scissorInput.value) || 0;
+      const rCount = parseInt(rockInput.value) || 0;
+      const pCount = parseInt(paperInput.value) || 0;
+
+      initEntities(netVal, sCount, rCount, pCount);
+      speedValue.textContent = currentSpeed.toFixed(1);
+      animate();
+    });
+  </script>
+</body>
+</html>

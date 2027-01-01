@@ -1,0 +1,243 @@
+:root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --text: #1f2933;
+    --muted: #6b7280;
+    --accent: #2563eb;
+    --accent-dark: #1d4ed8;
+    --border: #e2e6ec;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flow-root; /* keeps the title's margin inside, or the page is always a bit taller than its window */
+    font-family: "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+        system-ui, -apple-system, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    text-align: center;
+}
+
+h1 {
+    margin: 36px auto 20px;
+    font-size: 1.7rem;
+    letter-spacing: 0.02em;
+}
+
+body > p {
+    color: var(--muted);
+    min-height: 1.3em;
+}
+
+/* ---- 返回首页链接（各游戏页左上角） ---- */
+
+.back-link {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    padding: 6px 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    color: var(--muted);
+    font-size: 0.88rem;
+    text-decoration: none;
+}
+
+.back-link:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+/* ---- 通用游戏元素 ---- */
+
+#game,
+canvas {
+    margin: 0 auto;
+}
+
+canvas {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+}
+
+button {
+    margin-top: 20px;
+    padding: 9px 24px;
+    font-size: 15px;
+    border: none;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #ffffff;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    transition: background 0.15s ease;
+}
+
+button:hover {
+    background: var(--accent-dark);
+}
+
+button:active {
+    transform: translateY(1px);
+}
+
+/* ---- 井字棋 ---- */
+
+#game {
+    display: inline-block;
+    padding: 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+}
+
+.cell {
+    width: 64px;
+    height: 64px;
+    border: 1px solid var(--border);
+    display: inline-block;
+    font-size: 44px;
+    line-height: 64px;
+    text-align: center;
+    cursor: pointer;
+    vertical-align: top;
+}
+
+.cell:hover {
+    background: #eef2fb;
+}
+
+.row {
+    height: 64px;
+}
+
+/* ---- 国际象棋 ---- */
+
+#chessBoard {
+    margin: 20px auto;
+    max-width: 100%;
+}
+
+#chessStatus {
+    font-size: 17px;
+    margin-top: 12px;
+}
+
+/* ---- 扫雷 ---- */
+
+#minesweeperGame {
+    display: inline-block;
+    padding: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+}
+
+.minesweeper-row {
+    display: flex;
+}
+
+.minesweeper-cell {
+    width: 30px;
+    height: 30px;
+    border: 1px solid #c8d0da;
+    background: #dde4ed;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.minesweeper-cell:hover {
+    background: #d0d9e5;
+}
+
+.minesweeper-cell.revealed {
+    background-color: #f8fafc;
+    cursor: default;
+}
+
+/* ---- 首页 ---- */
+
+.hub {
+    padding: 0 20px 48px;
+}
+
+.hub-header {
+    max-width: 860px;
+    margin: 48px auto 0;
+}
+
+.hub-tagline {
+    color: var(--muted);
+    margin-top: 8px;
+}
+
+.hub-grid {
+    max-width: 880px;
+    margin: 28px auto 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 14px;
+    text-align: left;
+}
+
+.game-card {
+    display: block;
+    padding: 16px 18px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    color: inherit;
+    text-decoration: none;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+}
+
+.game-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+}
+
+.game-icon {
+    display: block;
+    font-size: 1.7rem;
+    margin-bottom: 8px;
+}
+
+.game-name {
+    display: block;
+    font-weight: 600;
+}
+
+.game-desc {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+.hub-footer {
+    margin-top: 40px;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
