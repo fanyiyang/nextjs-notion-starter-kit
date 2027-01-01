@@ -413,7 +413,7 @@ a:focus-visible,
 
 @container (max-width: 560px) {
   .notion-asset-wrapper-embed:has(iframe[src*='/live/weather/']) > div {
-    height: 300px !important;
+    height: 240px !important;
   }
 }
 
