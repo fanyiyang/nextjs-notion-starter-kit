@@ -350,7 +350,34 @@ a:focus-visible,
 @container (max-width: 700px) {
   .notion-asset-wrapper-embed:has(iframe[src^='https://script.google.com/'])
     > div {
-    height: 790px !important;
+    height: 770px !important;
+  }
+}
+
+/* its row of regions needs 375px, more than a phone gives it, so there it is
+   laid out wider and shown smaller */
+@container (max-width: 400px) {
+  .notion-asset-wrapper-embed:has(iframe[src^='https://script.google.com/'])
+    > div {
+    --shrink: 0.82;
+
+    height: 650px !important;
+    overflow: hidden;
+    border-radius: 6px;
+  }
+
+  .notion-asset-wrapper-embed iframe[src^='https://script.google.com/'] {
+    width: calc(100% / var(--shrink));
+    height: calc(100% / var(--shrink));
+    transform: scale(var(--shrink));
+    transform-origin: 0 0;
+  }
+}
+
+@container (max-width: 320px) {
+  .notion-asset-wrapper-embed:has(iframe[src^='https://script.google.com/'])
+    > div {
+    --shrink: 0.78;
   }
 }
 
